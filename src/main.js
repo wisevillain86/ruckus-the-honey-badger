@@ -76,7 +76,7 @@ class RuckusGame {
     if (btnBgm) {
       btnBgm.addEventListener('click', () => {
         this.audio.unlock();
-        this.audio.bgmMuted = !this.audio.bgmMuted;
+        this.audio.setBgmMuted(!this.audio.bgmMuted);
         btnBgm.textContent = this.audio.bgmMuted ? 'BGM: OFF' : 'BGM: ON';
       });
     }

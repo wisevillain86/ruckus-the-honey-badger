@@ -1,29 +1,6 @@
 /**
- * RUCKUS THE HONEY BADGER — Zero-Dependency WebAudio Arcade SFX + 90s Street-Beat BGM Synth
+ * RUCKUS THE HONEY BADGER — Official Theme MP3 Soundtrack + WebAudio Arcade SFX Engine
  */
-
-const BGM_THEMES = {
-  stage1: {
-    bpm: 112,
-    bass: [55, 0, 55, 65.4, 73.4, 0, 65.4, 49, 55, 0, 55, 82.4, 73.4, 65.4, 55, 49],
-    lead: [220, 0, 261.6, 293.7, 0, 329.6, 293.7, 261.6, 220, 0, 196, 220, 261.6, 0, 329.6, 293.7],
-  },
-  stage2: {
-    bpm: 122,
-    bass: [49, 49, 0, 58.3, 65.4, 0, 73.4, 58.3, 49, 0, 65.4, 73.4, 87.3, 73.4, 65.4, 58.3],
-    lead: [196, 233.1, 261.6, 0, 293.7, 261.6, 233.1, 196, 349.2, 0, 329.6, 293.7, 261.6, 233.1, 196, 0],
-  },
-  stage3: {
-    bpm: 130,
-    bass: [61.7, 61.7, 73.4, 0, 82.4, 73.4, 92.5, 82.4, 61.7, 0, 92.5, 82.4, 73.4, 61.7, 55, 61.7],
-    lead: [246.9, 293.7, 329.6, 369.9, 0, 440, 369.9, 329.6, 293.7, 329.6, 369.9, 440, 493.9, 440, 369.9, 329.6],
-  },
-  boss: {
-    bpm: 142,
-    bass: [55, 55, 58.3, 55, 65.4, 55, 73.4, 65.4, 55, 55, 82.4, 73.4, 65.4, 58.3, 55, 49],
-    lead: [440, 0, 466.2, 440, 523.3, 440, 587.3, 523.3, 440, 392, 440, 466.2, 587.3, 523.3, 466.2, 440],
-  },
-};
 
 export class ArcadeAudio {
   constructor() {
@@ -31,8 +8,13 @@ export class ArcadeAudio {
     this.muted = false;
     this.bgmMuted = false;
     this.currentTheme = null;
-    this._bgmTimer = null;
-    this._step = 0;
+
+    // Official "BRING THE RUCKUS" looping soundtrack
+    this.bgmAudio = new Audio('./assets/audio/ruckus_theme.mp3');
+    this.bgmAudio.loop = true;
+    this.bgmAudio.preload = 'auto';
+    this.bgmAudio.volume = 0.54;
+    this._bgmActive = false;
   }
 
   unlock() {
@@ -43,52 +25,37 @@ export class ArcadeAudio {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this._bgmActive && !this.bgmMuted && this.bgmAudio.paused) {
+      this.bgmAudio.play().catch(() => {});
+    }
   }
 
   startBGM(themeKey = 'stage1') {
-    if (this.currentTheme === themeKey && this._bgmTimer) return;
-    this.stopBGM();
     this.currentTheme = themeKey;
-    const theme = BGM_THEMES[themeKey] || BGM_THEMES.stage1;
-    const stepMs = Math.round((60 / theme.bpm / 2) * 1000);
-    this._step = 0;
+    this._bgmActive = true;
+    // Slightly boost track energy during boss battles
+    this.bgmAudio.volume = themeKey === 'boss' ? 0.64 : 0.54;
 
-    this._bgmTimer = setInterval(() => {
-      if (this.bgmMuted || !this.ctx || this.ctx.state !== 'running') return;
-      const idx = this._step % 16;
-      this._step++;
+    if (this.bgmMuted) return;
+    if (this.bgmAudio.paused) {
+      this.bgmAudio.play().catch(() => {});
+    }
+  }
 
-      // 90s arcade kick on 0, 4, 8, 10, 12
-      if (idx === 0 || idx === 6 || idx === 8 || idx === 12) {
-        this._tone('sine', 125, 36, 0.11, 0.13);
-      }
-      // Crisp snare on 4, 12
-      if (idx === 4 || idx === 12) {
-        this._noise(0.08, 0.06, 900);
-      }
-      // Hi-hat pulse
-      if (idx % 2 === 1) {
-        this._noise(0.03, 0.025, 4500);
-      }
-      // Punchy FM-style sawtooth bassline
-      const bFreq = theme.bass[idx];
-      if (bFreq > 0) {
-        this._tone('sawtooth', bFreq, bFreq * 0.98, 0.14, 0.055);
-      }
-      // Retro arcade synth lead on every other bar
-      const lFreq = theme.lead[idx];
-      if (lFreq > 0 && Math.floor(this._step / 16) % 2 === 1) {
-        this._tone('square', lFreq, lFreq, 0.11, 0.032);
-      }
-    }, stepMs);
+  setBgmMuted(muted) {
+    this.bgmMuted = Boolean(muted);
+    if (this.bgmMuted) {
+      this.bgmAudio.pause();
+    } else if (this._bgmActive) {
+      this.bgmAudio.play().catch(() => {});
+    }
   }
 
   stopBGM() {
-    if (this._bgmTimer) {
-      clearInterval(this._bgmTimer);
-      this._bgmTimer = null;
-    }
+    this._bgmActive = false;
     this.currentTheme = null;
+    this.bgmAudio.pause();
+    this.bgmAudio.currentTime = 0;
   }
 
   _tone(type, f0, f1, dur, vol = 0.16) {
