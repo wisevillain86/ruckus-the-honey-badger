@@ -13,7 +13,7 @@ export class ArcadeAudio {
     this.bgmAudio = new Audio('./assets/audio/ruckus_theme.mp3');
     this.bgmAudio.loop = true;
     this.bgmAudio.preload = 'auto';
-    this.bgmAudio.volume = 0.54;
+    this.bgmAudio.volume = 0.65;
     this._bgmActive = false;
   }
 
@@ -34,7 +34,7 @@ export class ArcadeAudio {
     this.currentTheme = themeKey;
     this._bgmActive = true;
     // Slightly boost track energy during boss battles
-    this.bgmAudio.volume = themeKey === 'boss' ? 0.64 : 0.54;
+    this.bgmAudio.volume = themeKey === 'boss' ? 0.75 : 0.65;
 
     if (this.bgmMuted) return;
     if (this.bgmAudio.paused) {

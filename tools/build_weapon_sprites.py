@@ -104,14 +104,14 @@ def composite_weapon_pose(base_frame_name: str, weapon_img: Image.Image, hand_x_
 
 def build_ruckus_weapons_atlas():
     frames_spec = [
-        # STEEL BAT — rested cleanly over rear shoulder (face 100% clear!), huge horizontal slugger swing on attack
-        ("bat_idle",   composite_weapon_pose("idle_1",   draw_cel_bat(angle_deg=44, swing_arc=False), 108, 86, behind_body=True)),
-        ("bat_walk",   composite_weapon_pose("walk_2",   draw_cel_bat(angle_deg=50, swing_arc=False), 108, 102, behind_body=True)),
+        # STEEL BAT — gripped cleanly in Ruckus's FRONT LEAD FIST (angled forward-up, clear of face!) + huge golden slugger swing
+        ("bat_idle",   composite_weapon_pose("idle_1",   draw_cel_bat(angle_deg=-18, swing_arc=False), 192, 86, behind_body=False)),
+        ("bat_walk",   composite_weapon_pose("walk_2",   draw_cel_bat(angle_deg=-26, swing_arc=False), 192, 114, behind_body=False)),
         ("bat_swing",  composite_weapon_pose("cross",    draw_cel_bat(angle_deg=-58, swing_arc=True), 210, 74, behind_body=False)),
         ("bat_upper",  composite_weapon_pose("uppercut", draw_cel_bat(angle_deg=-24, swing_arc=True), 200, 48, behind_body=False)),
-        # LEAD PIPE — held forward-up in lead fist (clear of face!), heavy cyan horizontal/upper crack on attack
-        ("pipe_idle",  composite_weapon_pose("idle_1",   draw_cel_pipe(angle_deg=-22, swing_arc=False), 192, 86, behind_body=False)),
-        ("pipe_walk",  composite_weapon_pose("walk_2",   draw_cel_pipe(angle_deg=-30, swing_arc=False), 192, 114, behind_body=False)),
+        # LEAD PIPE — held forward-up in lead fist at a lower heavy iron-guard angle + cyan crack swing
+        ("pipe_idle",  composite_weapon_pose("idle_1",   draw_cel_pipe(angle_deg=-34, swing_arc=False), 192, 86, behind_body=False)),
+        ("pipe_walk",  composite_weapon_pose("walk_2",   draw_cel_pipe(angle_deg=-42, swing_arc=False), 192, 114, behind_body=False)),
         ("pipe_swing", composite_weapon_pose("cross",    draw_cel_pipe(angle_deg=-60, swing_arc=True), 210, 74, behind_body=False)),
         ("pipe_upper", composite_weapon_pose("uppercut", draw_cel_pipe(angle_deg=-22, swing_arc=True), 202, 46, behind_body=False)),
     ]

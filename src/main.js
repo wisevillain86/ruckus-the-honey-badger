@@ -60,6 +60,15 @@ class RuckusGame {
   }
 
   _bindControls() {
+    // Ensure any user keypress or tap immediately unlocks & starts active BGM (browser autoplay compliance)
+    const resumeAudioOnGesture = () => {
+      if (this.mode === 'playing' || this.mode === 'story' || this.mode === 'stage_clear') {
+        this.audio.unlock();
+      }
+    };
+    window.addEventListener('keydown', resumeAudioOnGesture);
+    window.addEventListener('pointerdown', resumeAudioOnGesture);
+
     this.canvas.addEventListener('pointerdown', () => {
       this.audio.unlock();
       if (this.mode === 'title') {
@@ -354,9 +363,11 @@ class RuckusGame {
 
   async startNewGame(startLevel = 0) {
     this._scoreSubmitted = false;
+    // Start BGM synchronously inside the user click/key gesture BEFORE awaiting level load
+    this.audio.unlock();
+    this.audio.startBGM(LEVELS[startLevel].bgmTheme || 'stage1');
     await this.setupLevel(startLevel, true);
     this.mode = 'playing';
-    this.audio.startBGM(LEVELS[startLevel].bgmTheme || 'stage1');
   }
 
   async setupLevel(levelIdx, resetPlayer = false) {
