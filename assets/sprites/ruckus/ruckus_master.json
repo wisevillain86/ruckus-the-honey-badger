@@ -1,0 +1,333 @@
+{
+  "meta": {
+    "image": "ruckus_master.png",
+    "size": {
+      "w": 1536,
+      "h": 768
+    },
+    "cellSize": 256,
+    "frameCount": 18
+  },
+  "frames": {
+    "idle_1": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 46,
+      "trimY": 8,
+      "trimW": 163,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "idle_2": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 49,
+      "trimY": 8,
+      "trimW": 158,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "walk_1": {
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 38,
+      "trimY": 8,
+      "trimW": 180,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "walk_2": {
+      "x": 768,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 40,
+      "trimY": 8,
+      "trimW": 176,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "walk_3": {
+      "x": 1024,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 23,
+      "trimY": 8,
+      "trimW": 209,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "walk_4": {
+      "x": 1280,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 45,
+      "trimY": 8,
+      "trimW": 165,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "jump_rise": {
+      "x": 0,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 49,
+      "trimY": 8,
+      "trimW": 157,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "jump_fall": {
+      "x": 256,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 10,
+      "trimW": 240,
+      "trimH": 240,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "guard": {
+      "x": 512,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 43,
+      "trimY": 8,
+      "trimW": 170,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "jab": {
+      "x": 768,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 18,
+      "trimY": 8,
+      "trimW": 220,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "cross": {
+      "x": 1024,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 13,
+      "trimY": 8,
+      "trimW": 229,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "uppercut": {
+      "x": 1280,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 41,
+      "trimY": 8,
+      "trimW": 173,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "kick": {
+      "x": 0,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 17,
+      "trimY": 8,
+      "trimW": 222,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "air_kick": {
+      "x": 256,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 52,
+      "trimW": 240,
+      "trimH": 198,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "dash_tackle": {
+      "x": 512,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 32,
+      "trimW": 240,
+      "trimH": 218,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "zero_fear": {
+      "x": 768,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 20,
+      "trimY": 8,
+      "trimW": 216,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "hurt": {
+      "x": 1024,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 19,
+      "trimY": 8,
+      "trimW": 218,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "victory": {
+      "x": 1280,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 41,
+      "trimY": 8,
+      "trimW": 173,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    }
+  },
+  "animations": {
+    "idle": {
+      "frames": [
+        "idle_1",
+        "idle_2"
+      ],
+      "fps": 5,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4"
+      ],
+      "fps": 11,
+      "loop": true
+    },
+    "jump_rise": {
+      "frames": [
+        "jump_rise"
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "jump_fall": {
+      "frames": [
+        "jump_fall"
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "guard": {
+      "frames": [
+        "guard"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "jab": {
+      "frames": [
+        "jab"
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "cross": {
+      "frames": [
+        "cross"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "uppercut": {
+      "frames": [
+        "uppercut"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "kick": {
+      "frames": [
+        "kick"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "air_kick": {
+      "frames": [
+        "air_kick"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "dash_tackle": {
+      "frames": [
+        "dash_tackle"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "zero_fear": {
+      "frames": [
+        "zero_fear"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        "hurt"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "victory": {
+      "frames": [
+        "victory"
+      ],
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

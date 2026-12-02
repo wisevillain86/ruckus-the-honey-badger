@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "image": "enemies_master.png",
+    "size": {
+      "w": 1536,
+      "h": 768
+    },
+    "cellSize": 256,
+    "frameCount": 18
+  },
+  "frames": {
+    "alley_rat_idle": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 16,
+      "trimY": 8,
+      "trimW": 223,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "alley_rat_attack": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 33,
+      "trimY": 8,
+      "trimW": 189,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "alley_rat_hurt": {
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 23,
+      "trimY": 8,
+      "trimW": 210,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "slash_weasel_idle": {
+      "x": 768,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 10,
+      "trimY": 8,
+      "trimW": 236,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "slash_weasel_attack": {
+      "x": 1024,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 77,
+      "trimW": 240,
+      "trimH": 173,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "slash_weasel_hurt": {
+      "x": 1280,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 14,
+      "trimW": 240,
+      "trimH": 236,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "iron_bull_idle": {
+      "x": 0,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 42,
+      "trimY": 8,
+      "trimW": 171,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "iron_bull_attack": {
+      "x": 256,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 30,
+      "trimW": 240,
+      "trimH": 220,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "iron_bull_hurt": {
+      "x": 512,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 31,
+      "trimY": 8,
+      "trimW": 193,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "bottle_crow_idle": {
+      "x": 768,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 10,
+      "trimW": 240,
+      "trimH": 240,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "bottle_crow_attack": {
+      "x": 1024,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 19,
+      "trimW": 240,
+      "trimH": 231,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "bottle_crow_hurt": {
+      "x": 1280,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 22,
+      "trimY": 8,
+      "trimW": 211,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "big_lou_idle": {
+      "x": 0,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 39,
+      "trimY": 8,
+      "trimW": 178,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "big_lou_attack": {
+      "x": 256,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 56,
+      "trimW": 240,
+      "trimH": 194,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "big_lou_hurt": {
+      "x": 512,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 26,
+      "trimY": 8,
+      "trimW": 204,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "apex_viper_idle": {
+      "x": 768,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 14,
+      "trimY": 8,
+      "trimW": 228,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "apex_viper_attack": {
+      "x": 1024,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 74,
+      "trimW": 240,
+      "trimH": 176,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "apex_viper_hurt": {
+      "x": 1280,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 42,
+      "trimY": 8,
+      "trimW": 171,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    }
+  }
+}

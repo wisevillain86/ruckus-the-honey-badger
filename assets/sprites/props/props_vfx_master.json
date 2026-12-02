@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "image": "props_vfx_master.png",
+    "size": {
+      "w": 768,
+      "h": 768
+    },
+    "cellSize": 256,
+    "frameCount": 9
+  },
+  "frames": {
+    "hydrant_intact": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 56,
+      "trimY": 8,
+      "trimW": 143,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "hydrant_broken": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 32,
+      "trimY": 8,
+      "trimW": 192,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "trash_can": {
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "trimX": 44,
+      "trimY": 8,
+      "trimW": 168,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "crate": {
+      "x": 0,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 12,
+      "trimW": 240,
+      "trimH": 238,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "honey_jar": {
+      "x": 256,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 32,
+      "trimY": 8,
+      "trimW": 192,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "water_geyser": {
+      "x": 512,
+      "y": 256,
+      "w": 256,
+      "h": 256,
+      "trimX": 70,
+      "trimY": 8,
+      "trimW": 116,
+      "trimH": 242,
+      "anchorX": 0.5,
+      "anchorY": 0.9766
+    },
+    "vfx_slash": {
+      "x": 0,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 27,
+      "trimW": 240,
+      "trimH": 202,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_impact": {
+      "x": 256,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 8,
+      "trimW": 240,
+      "trimH": 239,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    "vfx_shockwave": {
+      "x": 512,
+      "y": 512,
+      "w": 256,
+      "h": 256,
+      "trimX": 8,
+      "trimY": 52,
+      "trimW": 240,
+      "trimH": 152,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    }
+  }
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUCKUS THE HONEY BADGER — Arcade Edition</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="cabinet-shell">
+    <header class="cabinet-header">
+      <div class="brand-badge">WISE² ARCADE</div>
+      <h1>RUCKUS THE HONEY BADGER</h1>
+      <div class="cabinet-actions">
+        <button id="btn-stage1" type="button">STAGE 1: NEON ALLEY</button>
+        <button id="btn-stage2" type="button">STAGE 2: CHROME DOCKS</button>
+        <button id="btn-mute" type="button">SFX: ON</button>
+      </div>
+    </header>
+
+    <main class="screen-frame">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+    </main>
+
+    <footer class="controls-strip">
+      <span><strong>MOVE:</strong> WASD / Arrows</span>
+      <span><strong>COMBO:</strong> J / Z</span>
+      <span><strong>KICK:</strong> K / X</span>
+      <span><strong>DASH:</strong> L / C</span>
+      <span><strong>JUMP:</strong> Space</span>
+      <span><strong>GUARD:</strong> H / Ctrl</span>
+      <span class="highlight"><strong>ZERO FEAR:</strong> Q / Shift</span>
+    </footer>
+  </div>
+
+  <!-- Local file:// CORS-safe JSON metadata fallback -->
+  <script src="./assets/atlas_metadata.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
