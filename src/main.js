@@ -33,7 +33,7 @@ class RuckusGame {
     this.input = new InputManager();
     this.leaderboard = new Leaderboard();
 
-    this.mode = 'loading'; // loading | title | playing | stage_clear | victory | gameover
+    this.mode = 'loading'; // loading | title | playing | paused | stage_clear | victory | gameover
     this.levelIndex = 0;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -42,6 +42,7 @@ class RuckusGame {
     this.lockCamX = 0;
     this.stageBannerTimer = 0;
     this.stageClearTimer = 0;
+    this._transitioning = false;
     this.bossIntro = null; // { timer, title, subtitle, bossKey }
     this._scoreSubmitted = false;
 
@@ -302,6 +303,20 @@ class RuckusGame {
       return;
     }
 
+    // Pause toggle (Esc / P)
+    if (this.mode === 'paused') {
+      if (this.input.consume('pause') || this.input.consume('start')) {
+        this.mode = 'playing';
+      }
+      this.input.clearPressed();
+      return;
+    }
+    if (this.mode === 'playing' && this.input.consume('pause')) {
+      this.mode = 'paused';
+      this.input.clearPressed();
+      return;
+    }
+
     // Pause combat briefly during dramatic Boss Warning cutscene splash
     if (this.bossIntro && this.bossIntro.timer > 0) {
       this.bossIntro.timer = Math.max(0, this.bossIntro.timer - dt);
@@ -322,17 +337,19 @@ class RuckusGame {
 
     const lvl = LEVELS[this.levelIndex];
 
-    // Stage clear transition to Next Stage or Victory
+    // Stage clear transition to Next Stage or Victory (guarded against async race conditions)
     if (this.mode === 'stage_clear') {
       this.player.state = 'victory';
-      this.player.update(dt, this.input, { minX: 40, maxX: lvl.length - 40 }, this.vfx, this.audio);
+      this.player.update(dt, this.input, { minX: this.cameraX + 48, maxX: this.cameraX + VIEW_W - 48 }, this.vfx, this.audio);
       this.vfx.update(dt);
       this.stageClearTimer -= dt;
-      if (this.stageClearTimer <= 0) {
+      if (this.stageClearTimer <= 0 && !this._transitioning) {
         if (this.levelIndex + 1 < LEVELS.length) {
-          this.mode = 'playing';
+          this._transitioning = true;
           const nextIdx = this.levelIndex + 1;
           this.setupLevel(nextIdx, false).then(() => {
+            this.mode = 'playing';
+            this._transitioning = false;
             this.audio.startBGM(LEVELS[nextIdx].bgmTheme || 'stage1');
           });
         } else {
@@ -344,9 +361,12 @@ class RuckusGame {
       return;
     }
 
-    // Camera follow / wave arena lock
+    // Camera follow / wave arena lock (never allow player to outrun next wave or leave stage bounds)
+    const nextWavePeek = !this.waveActive && this.waveIndex < lvl.waves.length ? lvl.waves[this.waveIndex] : null;
     const minX = this.cameraLocked ? this.lockCamX + 48 : 48;
-    const maxX = this.cameraLocked ? this.lockCamX + VIEW_W - 48 : lvl.length - 60;
+    const maxX = this.cameraLocked
+      ? this.lockCamX + VIEW_W - 48
+      : (nextWavePeek ? Math.min(lvl.length - 60, nextWavePeek.triggerX + 120) : lvl.length - 60);
 
     this.player.update(dt, this.input, { minX, maxX }, this.vfx, this.audio);
 
@@ -456,16 +476,22 @@ class RuckusGame {
     const activeBoss = this.enemies.find((e) => e.isBoss && e.state !== 'dead') || null;
     const canAdvance = this.mode === 'playing' && !this.waveActive && this.waveIndex < lvl.waves.length;
 
-    if (this.mode === 'playing' || this.mode === 'stage_clear') {
+    if (this.mode === 'playing' || this.mode === 'stage_clear' || this.mode === 'paused') {
+      const enemiesLeft = this.enemies.filter((e) => e.state !== 'dead').length;
+      const stageProgress = Math.max(0, Math.min(1, this.player.x / Math.max(1, lvl.length - 400)));
       this.ui.renderHUD(ctx, VIEW_W, VIEW_H, {
         player: this.player,
         boss: activeBoss,
         levelInfo: lvl,
         waveIndex: this.waveIndex,
         totalWaves: lvl.waves.length,
+        enemiesLeft,
+        stageProgress,
         canAdvance,
         stageBannerTimer: this.stageBannerTimer,
         bossIntro: this.bossIntro,
+        stageClearMode: this.mode === 'stage_clear',
+        paused: this.mode === 'paused',
       });
     } else if (this.mode === 'title' || this.mode === 'victory' || this.mode === 'gameover') {
       this.ui.renderOverlay(ctx, VIEW_W, VIEW_H, this.mode, this.player, this.leaderboard.getTopScores());

@@ -96,7 +96,11 @@ export class UIRenderer {
   }
 
   renderHUD(ctx, viewW, viewH, gameState) {
-    const { player, boss, levelInfo, waveIndex, totalWaves, canAdvance, stageBannerTimer, bossIntro } = gameState;
+    const {
+      player, boss, levelInfo, waveIndex, totalWaves,
+      enemiesLeft = 0, stageProgress = 0,
+      canAdvance, stageBannerTimer, bossIntro, stageClearMode, paused,
+    } = gameState;
 
     // 1. Top-Left Ruckus Portrait Chassis
     const px = 22;
@@ -295,6 +299,78 @@ export class UIRenderer {
     // 7. Dramatic Boss Warning Cutscene Splash
     if (bossIntro && bossIntro.timer > 0) {
       this._renderBossWarning(ctx, viewW, viewH, bossIntro);
+    }
+
+    // 8. Top-Center-Right Stage Progress Bar & Active Wave Enemy Counter
+    ctx.save();
+    const pbW = 236;
+    const pbX = Math.round(viewW * 0.57 - pbW / 2);
+    const pbY = 18;
+    ctx.fillStyle = 'rgba(12, 8, 22, 0.84)';
+    ctx.fillRect(pbX - 8, pbY - 4, pbW + 16, 40);
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pbX - 8, pbY - 4, pbW + 16, 40);
+
+    // Progress track
+    ctx.fillStyle = '#241b34';
+    ctx.fillRect(pbX, pbY + 4, pbW, 8);
+    ctx.fillStyle = '#ff2e55';
+    ctx.fillRect(pbX, pbY + 4, Math.round(pbW * stageProgress), 8);
+    // Boss marker at right end
+    ctx.fillStyle = '#ffe566';
+    ctx.fillRect(pbX + pbW - 6, pbY + 2, 6, 12);
+
+    ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = enemiesLeft > 0 ? '#ff6685' : '#6ef7a0';
+    ctx.fillText(
+      enemiesLeft > 0 ? `ENEMIES LEFT: ${enemiesLeft}  •  [ESC] PAUSE` : `AREA CLEAR ▶  •  [ESC] PAUSE`,
+      pbX + pbW / 2,
+      pbY + 28
+    );
+    ctx.restore();
+
+    // 9. Stage Clear Banner
+    if (stageClearMode) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 4, 16, 0.65)';
+      ctx.fillRect(0, viewH * 0.36, viewW, 130);
+      ctx.fillStyle = '#ffe566';
+      ctx.fillRect(0, viewH * 0.36, viewW, 4);
+      ctx.fillRect(0, viewH * 0.36 + 126, viewW, 4);
+      ctx.textAlign = 'center';
+      ctx.font = '900 56px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#09030e';
+      ctx.strokeText('STAGE CLEAR!', viewW / 2, viewH * 0.36 + 70);
+      ctx.fillStyle = '#ffe566';
+      ctx.fillText('STAGE CLEAR!', viewW / 2, viewH * 0.36 + 70);
+      ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#72e8ff';
+      ctx.fillText('ADVANCING TO NEXT ZONE...', viewW / 2, viewH * 0.36 + 106);
+      ctx.restore();
+    }
+
+    // 10. Pause Overlay
+    if (paused) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 4, 16, 0.78)';
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.textAlign = 'center';
+      ctx.font = '900 62px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#09030e';
+      ctx.strokeText('PAUSED', viewW / 2, viewH * 0.42);
+      ctx.fillStyle = '#ffe566';
+      ctx.fillText('PAUSED', viewW / 2, viewH * 0.42);
+      ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('PRESS ESC, P, OR ENTER TO RESUME', viewW / 2, viewH * 0.51);
+      ctx.font = '16px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#c8d4e8';
+      ctx.fillText('COMBO: J/Z  •  KICK: K/X  •  DASH: L/C  •  JUMP: Space  •  GUARD: H/Ctrl  •  ZERO FEAR: Q/Shift', viewW / 2, viewH * 0.58);
+      ctx.restore();
     }
   }
 

@@ -338,17 +338,57 @@ export class Player {
       tintAlpha: 0.16,
     });
 
-    // Render equipped street weapon (Lead Pipe / Steel Bat) in Ruckus's lead hand
-    if (this.weapon && propsSheet) {
-      const swinging = this.state === 'attack' && ['jab', 'cross', 'uppercut'].includes(this.attackType);
-      const wx = sx + this.facing * (swinging ? 58 : 30);
-      const wy = this.y - this.z - (swinging ? 98 : 84);
-      const rot = swinging ? this.facing * 0.85 : this.facing * -0.25;
-      propsSheet.drawFrame(ctx, this.weapon.type, wx, wy, {
-        scale: 0.34,
-        flipX: this.facing === -1,
-        rotation: rot,
-      });
+    // Render equipped street weapon (Lead Pipe / Steel Bat) anchored cleanly in Ruckus's lead fist
+    if (this.weapon && propsSheet && !['kick', 'air_kick', 'guard', 'hurt', 'dash_tackle'].includes(this.anim.state)) {
+      const f = propsSheet.getFrame(this.weapon.type);
+      if (f && propsSheet.image) {
+        const swinging = this.state === 'attack' && ['jab', 'cross', 'uppercut'].includes(this.attackType);
+        const swingProg = swinging ? Math.min(1, this.attackTimer / 0.22) : 0;
+
+        // Fist hand anchor in Ruckus's local space (right-facing)
+        let handX = 24;
+        let handY = -104;
+        let angle = -0.58; // Rest pose: angled sharply up/back ready to swing
+
+        if (this.state === 'walk') {
+          const stride = Math.sin(performance.now() * 0.014);
+          handX = 22 + stride * 6;
+          handY = -102 + Math.abs(stride) * 4;
+          angle = -0.52 + stride * 0.14;
+        } else if (this.state === 'victory') {
+          handX = 28;
+          handY = -142;
+          angle = -0.35;
+        } else if (swinging) {
+          if (this.attackType === 'uppercut') {
+            handX = 36;
+            handY = -126 - swingProg * 18;
+            angle = -1.15 + swingProg * 0.9;
+          } else {
+            // Crisp horizontal bat/pipe whip forward
+            handX = 42 + Math.sin(swingProg * Math.PI) * 16;
+            handY = -108;
+            angle = -0.9 + swingProg * 2.15;
+          }
+        }
+
+        const scale = 0.36;
+        // Handle grip pixel inside the 256x256 weapon cell (bottom-left grip at x=50, y=210)
+        const gripX = 50 * scale;
+        const gripY = 210 * scale;
+
+        ctx.save();
+        ctx.translate(Math.round(sx), Math.round(this.y - this.z));
+        if (this.facing === -1) ctx.scale(-1, 1);
+        ctx.translate(handX, handY);
+        ctx.rotate(angle);
+        ctx.drawImage(
+          propsSheet.image,
+          f.x, f.y, f.w, f.h,
+          -gripX, -gripY, f.w * scale, f.h * scale
+        );
+        ctx.restore();
+      }
     }
   }
 }

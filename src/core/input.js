@@ -25,6 +25,8 @@ const KEY_MAP = {
   ShiftLeft: 'overdrive',
   ShiftRight: 'overdrive',
   Enter: 'start',
+  Escape: 'pause',
+  KeyP: 'pause',
 };
 
 export class InputManager {

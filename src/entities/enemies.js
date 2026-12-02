@@ -286,7 +286,17 @@ export class Enemy {
     }
 
     this.y = Math.max(LANE_MIN_Y, Math.min(LANE_MAX_Y, this.y));
-    this.x = Math.max(bounds.minX - 60, Math.min(bounds.maxX + 60, this.x));
+    // Once an enemy has entered the visible arena, keep them strictly inside reachable player bounds
+    if (!this._enteredArena && this.x >= bounds.minX + 20 && this.x <= bounds.maxX - 20) {
+      this._enteredArena = true;
+    }
+    if (this._enteredArena) {
+      this.x = Math.max(bounds.minX + 24, Math.min(bounds.maxX - 24, this.x));
+    } else {
+      // Gently walk inward if spawned slightly off-screen
+      if (this.x < bounds.minX + 24) this.x += Math.max(90, this.speed) * dt;
+      if (this.x > bounds.maxX - 24) this.x -= Math.max(90, this.speed) * dt;
+    }
   }
 
   render(ctx, cameraX, envRenderer) {
