@@ -31,6 +31,13 @@ export class EnvironmentRenderer {
         neonB: 'rgba(40, 240, 220, 0.20)',
         gradeTint: 'rgba(20, 180, 220, 0.05)',
       },
+      level3: {
+        hazeColor: 'rgba(92, 18, 56, 0.40)',
+        lampColor: 'rgba(255, 210, 88, 0.26)',
+        neonA: 'rgba(255, 42, 96, 0.24)',
+        neonB: 'rgba(255, 194, 54, 0.22)',
+        gradeTint: 'rgba(255, 65, 110, 0.06)',
+      },
     };
   }
 

@@ -3,10 +3,10 @@
     "image": "props_vfx_master.png",
     "size": {
       "w": 768,
-      "h": 768
+      "h": 1024
     },
     "cellSize": 256,
-    "frameCount": 9
+    "frameCount": 11
   },
   "frames": {
     "hydrant_intact": {
@@ -116,6 +116,30 @@
       "trimH": 152,
       "anchorX": 0.5,
       "anchorY": 0.5
+    },
+    "lead_pipe": {
+      "x": 0,
+      "y": 768,
+      "w": 256,
+      "h": 256,
+      "trimX": 30,
+      "trimY": 44,
+      "trimW": 200,
+      "trimH": 170,
+      "anchorX": 0.5,
+      "anchorY": 0.85
+    },
+    "steel_bat": {
+      "x": 256,
+      "y": 768,
+      "w": 256,
+      "h": 256,
+      "trimX": 30,
+      "trimY": 44,
+      "trimW": 196,
+      "trimH": 190,
+      "anchorX": 0.5,
+      "anchorY": 0.85
     }
   }
 }

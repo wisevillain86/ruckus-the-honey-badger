@@ -2,6 +2,8 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 html, body {
@@ -20,14 +22,16 @@ html, body {
   width: min(96vw, 1320px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .cabinet-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 8px 14px;
   background: linear-gradient(180deg, #24192e 0%, #120c1a 100%);
   border: 1px solid rgba(255, 46, 85, 0.45);
   border-radius: 8px;
@@ -46,7 +50,7 @@ html, body {
 
 .cabinet-header h1 {
   font-family: Impact, "Arial Black", sans-serif;
-  font-size: 22px;
+  font-size: 21px;
   letter-spacing: 2px;
   color: #ffe566;
   text-shadow: 0 2px 10px rgba(255, 46, 85, 0.55);
@@ -54,7 +58,8 @@ html, body {
 
 .cabinet-actions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .cabinet-actions button {
@@ -62,10 +67,10 @@ html, body {
   color: #e9eef8;
   border: 1px solid #59657d;
   border-radius: 4px;
-  padding: 5px 11px;
-  font-size: 12px;
+  padding: 5px 10px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -92,7 +97,132 @@ html, body {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: auto;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Virtual Mobile / Tablet Arcade Touch Pad */
+.touch-controls {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: 16px 22px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.touch-controls.visible {
+  display: flex;
+}
+
+.dpad {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  pointer-events: auto;
+}
+
+.d-btn {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  background: rgba(18, 12, 28, 0.72);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  touch-action: none;
+}
+
+.d-up    { top: 0; left: 50px; }
+.d-down  { bottom: 0; left: 50px; }
+.d-left  { top: 50px; left: 0; }
+.d-right { top: 50px; right: 0; }
+
+.action-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.a-btn {
+  height: 54px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(24, 16, 36, 0.78);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  touch-action: none;
+}
+
+.a-punch     { background: rgba(255, 46, 85, 0.72); }
+.a-kick      { background: rgba(255, 165, 38, 0.72); }
+.a-dash      { background: rgba(54, 198, 255, 0.68); }
+.a-jump      { background: rgba(52, 208, 112, 0.68); }
+.a-overdrive { grid-column: span 2; background: linear-gradient(135deg, rgba(255, 30, 66, 0.88), rgba(255, 180, 30, 0.88)); }
+
+/* High-Score Entry Modal */
+.score-modal {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 3, 12, 0.78);
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.score-modal.visible {
+  display: flex;
+}
+
+.score-card {
+  background: linear-gradient(180deg, #251530 0%, #12091a 100%);
+  border: 2px solid #ffd166;
+  border-radius: 10px;
+  padding: 22px 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+}
+
+.score-card h2 {
+  font-family: Impact, "Arial Black", sans-serif;
+  color: #ffe566;
+  letter-spacing: 2px;
+  font-size: 28px;
+}
+
+.score-card input {
+  font-family: Impact, monospace;
+  font-size: 32px;
+  letter-spacing: 8px;
+  text-align: center;
+  text-transform: uppercase;
+  width: 150px;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 6px;
+  border: 2px solid #ff2e55;
+  background: #0b0612;
+  color: #ffffff;
+}
+
+.score-card button {
+  background: linear-gradient(135deg, #ff2e55 0%, #b50f32 100%);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
   cursor: pointer;
 }
 
@@ -100,12 +230,12 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 18px;
-  padding: 7px 14px;
+  gap: 14px;
+  padding: 6px 12px;
   background: rgba(16, 12, 24, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: #c2ccdf;
 }
 

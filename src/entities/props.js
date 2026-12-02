@@ -1,14 +1,16 @@
 /**
- * RUCKUS THE HONEY BADGER — Interactive Street Props & Animated Hydrant Geysers
+ * RUCKUS THE HONEY BADGER — Interactive Street Props, Weapon Pickups & Animated Hydrant Geysers
  */
+
+const PICKUP_TYPES = new Set(['honey_jar', 'lead_pipe', 'steel_bat']);
 
 export class StreetProp {
   constructor(sheet, type, x, y) {
     this.sheet = sheet;
-    this.type = type; // 'hydrant' | 'trash_can' | 'crate' | 'honey_jar'
+    this.type = type; // 'hydrant' | 'trash_can' | 'crate' | 'honey_jar' | 'lead_pipe' | 'steel_bat'
     this.x = x;
     this.y = y;
-    this.hp = type === 'honey_jar' ? 1 : (type === 'hydrant' ? 28 : 24);
+    this.hp = PICKUP_TYPES.has(type) ? 1 : (type === 'hydrant' ? 28 : 24);
     this.smashed = false;
     this.collected = false;
     this.flashTimer = 0;
@@ -17,14 +19,18 @@ export class StreetProp {
     this.bobTime = Math.random() * Math.PI * 2;
   }
 
+  get isPickup() {
+    return PICKUP_TYPES.has(this.type);
+  }
+
   get alive() {
-    if (this.type === 'honey_jar') return !this.collected;
-    if (this.type === 'hydrant') return true; // stays as broken stump + animated geyser
+    if (this.isPickup) return !this.collected;
+    if (this.type === 'hydrant') return true;
     return !this.smashed;
   }
 
   takeHit(dmg, vfx, audio, spawnPickup) {
-    if (this.type === 'honey_jar' || this.smashed) return false;
+    if (this.isPickup || this.smashed) return false;
     this.hp -= dmg;
     this.flashTimer = 0.12;
     vfx.spawnImpact(this.x, this.y - 45, false);
@@ -40,9 +46,11 @@ export class StreetProp {
         vfx.spawnDamageNumber(this.x, this.y - 120, 'GUSHER!', '#66e8ff', true);
         audio?.playHydrant();
       } else {
-        // Crates and trash cans can drop a golden honey jar health pickup!
-        if (Math.random() < 0.75 && spawnPickup) {
-          spawnPickup(this.x, this.y);
+        if (spawnPickup) {
+          const r = Math.random();
+          if (r < 0.55) spawnPickup(this.x, this.y, 'honey_jar');
+          else if (r < 0.78) spawnPickup(this.x, this.y, 'lead_pipe');
+          else if (r < 0.94) spawnPickup(this.x, this.y, 'steel_bat');
         }
         audio?.playKO(false);
       }
@@ -54,13 +62,23 @@ export class StreetProp {
     this.bobTime += dt;
     if (this.flashTimer > 0) this.flashTimer = Math.max(0, this.flashTimer - dt);
 
-    if (this.type === 'honey_jar' && !this.collected) {
-      if (Math.abs(player.x - this.x) < 48 && Math.abs(player.y - this.y) < 38) {
+    if (this.isPickup && !this.collected) {
+      if (Math.abs(player.x - this.x) < 52 && Math.abs(player.y - this.y) < 42) {
         this.collected = true;
-        player.heal(32);
-        player.addRage(18);
-        vfx.spawnShockwave(this.x, this.y - 24, 0.55);
-        vfx.spawnDamageNumber(this.x, this.y - 110, '+32 HP', '#ffda47', true);
+        if (this.type === 'honey_jar') {
+          player.heal(34);
+          player.addRage(18);
+          vfx.spawnShockwave(this.x, this.y - 24, 0.55);
+          vfx.spawnDamageNumber(this.x, this.y - 110, '+34 HP', '#ffda47', true);
+        } else if (this.type === 'lead_pipe') {
+          player.equipWeapon('lead_pipe');
+          vfx.spawnShockwave(this.x, this.y - 24, 0.62);
+          vfx.spawnDamageNumber(this.x, this.y - 115, 'LEAD PIPE!', '#8be9fd', true);
+        } else if (this.type === 'steel_bat') {
+          player.equipWeapon('steel_bat');
+          vfx.spawnShockwave(this.x, this.y - 24, 0.68);
+          vfx.spawnDamageNumber(this.x, this.y - 115, 'STEEL BAT!', '#ffd166', true);
+        }
         audio?.playPickup();
       }
     }
@@ -70,7 +88,6 @@ export class StreetProp {
       if (Math.random() < 0.55) {
         vfx.spawnWaterMist(this.x, this.y);
       }
-      // Pressurized water geyser pushes & damages enemies who wander into it
       this.geyserDamageTick -= dt;
       if (this.geyserDamageTick <= 0) {
         for (const e of enemies) {
@@ -87,22 +104,25 @@ export class StreetProp {
   render(ctx, cameraX, envRenderer) {
     const sx = this.x - cameraX;
 
-    if (this.type === 'honey_jar') {
-      envRenderer.renderGroundShadow(ctx, sx, this.y, 26, 0);
+    if (this.isPickup) {
+      envRenderer.renderGroundShadow(ctx, sx, this.y, 28, 0);
       const hover = Math.sin(this.bobTime * 5) * 6;
-      // Warm additive glow behind honey jar pickup
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(sx, this.y - 34 + hover, 4, sx, this.y - 34 + hover, 46);
-      g.addColorStop(0, 'rgba(255, 200, 60, 0.42)');
-      g.addColorStop(1, 'rgba(255, 180, 0, 0)');
+      const glowCol = this.type === 'honey_jar'
+        ? 'rgba(255, 200, 60, 0.42)'
+        : (this.type === 'steel_bat' ? 'rgba(255, 76, 118, 0.42)' : 'rgba(90, 224, 255, 0.42)');
+      const g = ctx.createRadialGradient(sx, this.y - 34 + hover, 4, sx, this.y - 34 + hover, 48);
+      g.addColorStop(0, glowCol);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(sx, this.y - 34 + hover, 46, 0, Math.PI * 2);
+      ctx.arc(sx, this.y - 34 + hover, 48, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      this.sheet.drawFrame(ctx, 'honey_jar', sx, this.y - 8 + hover, { scale: 0.30 });
+      const scale = this.type === 'honey_jar' ? 0.30 : 0.38;
+      this.sheet.drawFrame(ctx, this.type, sx, this.y - 8 + hover, { scale });
       return;
     }
 

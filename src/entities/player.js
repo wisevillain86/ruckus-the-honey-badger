@@ -50,6 +50,24 @@ export class Player {
     this.comboCount = 0;
     this.comboDecay = 0;
     this.score = 0;
+    this.weapon = null; // { type: 'lead_pipe'|'steel_bat', name, uses, maxUses, bonusDmg, bonusReach }
+  }
+
+  equipWeapon(type) {
+    if (type === 'lead_pipe') {
+      this.weapon = { type, name: 'LEAD PIPE', uses: 10, maxUses: 10, bonusDmg: 12, bonusReach: 34 };
+    } else if (type === 'steel_bat') {
+      this.weapon = { type, name: 'STEEL BAT', uses: 12, maxUses: 12, bonusDmg: 16, bonusReach: 42 };
+    }
+  }
+
+  consumeWeaponUse(vfx) {
+    if (!this.weapon) return;
+    this.weapon.uses--;
+    if (this.weapon.uses <= 0) {
+      vfx?.spawnDamageNumber(this.x, this.y - 150, `${this.weapon.name} BROKE!`, '#ff9944', false);
+      this.weapon = null;
+    }
   }
 
   get isOverdrive() {
@@ -147,24 +165,29 @@ export class Player {
     if (this.attackTimer < spec.activeStart || this.attackTimer > spec.activeEnd) return null;
 
     const mult = this.isOverdrive ? 1.45 : 1.0;
+    const isMeleePunch = ['jab', 'cross', 'uppercut'].includes(this.attackType);
+    const wReach = this.weapon && isMeleePunch ? this.weapon.bonusReach : 0;
+    const wDmg = this.weapon && isMeleePunch ? this.weapon.bonusDmg : 0;
+    const reach = spec.reach + wReach;
     const x0 = this.attackType === 'zero_fear'
-      ? this.x - spec.reach
-      : (this.facing === 1 ? this.x - 12 : this.x - spec.reach);
+      ? this.x - reach
+      : (this.facing === 1 ? this.x - 12 : this.x - reach);
     const x1 = this.attackType === 'zero_fear'
-      ? this.x + spec.reach
-      : (this.facing === 1 ? this.x + spec.reach : this.x + 12);
+      ? this.x + reach
+      : (this.facing === 1 ? this.x + reach : this.x + 12);
 
     return {
       x0,
       x1,
       y: this.y,
       depth: spec.depth,
-      dmg: Math.round(spec.dmg * mult),
+      dmg: Math.round((spec.dmg + wDmg) * mult),
       knockX: spec.knockX * (this.isOverdrive ? 1.2 : 1.0),
       launchZ: spec.launchZ || 0,
-      heavy: spec.heavy || this.isOverdrive,
+      heavy: spec.heavy || this.isOverdrive || (this.weapon && isMeleePunch),
       rage: spec.rage,
       type: this.attackType,
+      usedWeapon: Boolean(this.weapon && isMeleePunch),
     };
   }
 
@@ -285,7 +308,7 @@ export class Player {
     this.anim.update(dt);
   }
 
-  render(ctx, cameraX, envRenderer) {
+  render(ctx, cameraX, envRenderer, propsSheet = null) {
     const sx = this.x - cameraX;
     envRenderer.renderGroundShadow(ctx, sx, this.y, 46, this.z);
 
@@ -314,5 +337,18 @@ export class Player {
       tintColor: this.isOverdrive && this.flashTimer <= 0 ? '#ff2048' : null,
       tintAlpha: 0.16,
     });
+
+    // Render equipped street weapon (Lead Pipe / Steel Bat) in Ruckus's lead hand
+    if (this.weapon && propsSheet) {
+      const swinging = this.state === 'attack' && ['jab', 'cross', 'uppercut'].includes(this.attackType);
+      const wx = sx + this.facing * (swinging ? 58 : 30);
+      const wy = this.y - this.z - (swinging ? 98 : 84);
+      const rot = swinging ? this.facing * 0.85 : this.facing * -0.25;
+      propsSheet.drawFrame(ctx, this.weapon.type, wx, wy, {
+        scale: 0.34,
+        flipX: this.facing === -1,
+        rotation: rot,
+      });
+    }
   }
 }

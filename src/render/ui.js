@@ -96,7 +96,7 @@ export class UIRenderer {
   }
 
   renderHUD(ctx, viewW, viewH, gameState) {
-    const { player, boss, levelInfo, waveIndex, totalWaves, canAdvance, stageBannerTimer } = gameState;
+    const { player, boss, levelInfo, waveIndex, totalWaves, canAdvance, stageBannerTimer, bossIntro } = gameState;
 
     // 1. Top-Left Ruckus Portrait Chassis
     const px = 22;
@@ -174,6 +174,23 @@ export class UIRenderer {
       isOD ? 'ZERO FEAR ACTIVE!' : 'ZERO FEAR',
       isOD ? `${player.overdriveTimer.toFixed(1)}s` : (rageReady ? '[Q / SHIFT] READY!' : `${Math.floor(player.rage)}%`)
     );
+
+    // Equipped Street Weapon Badge (when carrying Lead Pipe or Steel Bat)
+    if (player.weapon) {
+      ctx.save();
+      const wx = gx;
+      const wy = py + 94;
+      ctx.fillStyle = 'rgba(14, 10, 24, 0.88)';
+      ctx.fillRect(wx - 2, wy, 198, 22);
+      ctx.strokeStyle = player.weapon.type === 'steel_bat' ? '#ffd166' : '#72e8ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx - 2, wy, 198, 22);
+      ctx.font = '900 13px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = player.weapon.type === 'steel_bat' ? '#ffd166' : '#72e8ff';
+      ctx.fillText(`WEAPON: ${player.weapon.name} (${player.weapon.uses}/${player.weapon.maxUses})`, wx + 6, wy + 16);
+      ctx.restore();
+    }
 
     // 3. Top-Right Score & Combo Counter
     ctx.save();
@@ -274,20 +291,84 @@ export class UIRenderer {
       ctx.fillText(levelInfo.subtitle, viewW / 2, viewH * 0.36 + 102);
       ctx.restore();
     }
+
+    // 7. Dramatic Boss Warning Cutscene Splash
+    if (bossIntro && bossIntro.timer > 0) {
+      this._renderBossWarning(ctx, viewW, viewH, bossIntro);
+    }
   }
 
-  renderOverlay(ctx, viewW, viewH, mode, player) {
+  _renderBossWarning(ctx, viewW, viewH, bossIntro) {
+    const flash = Math.sin(performance.now() * 0.025) > 0;
+    const bandY = viewH * 0.28;
+    const bandH = 215;
+
     ctx.save();
-    ctx.fillStyle = mode === 'title' ? 'rgba(8, 4, 16, 0.72)' : 'rgba(10, 4, 14, 0.80)';
+    // Red siren vignette pulse
+    ctx.fillStyle = flash ? 'rgba(255, 20, 50, 0.24)' : 'rgba(10, 4, 14, 0.45)';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Dark cinematic cutscene band
+    ctx.fillStyle = 'rgba(10, 4, 16, 0.92)';
+    ctx.fillRect(0, bandY, viewW, bandH);
+
+    // Hazard yellow-black caution stripes top & bottom
+    const stripeH = 14;
+    for (const sy of [bandY, bandY + bandH - stripeH]) {
+      ctx.fillStyle = '#ffd12e';
+      ctx.fillRect(0, sy, viewW, stripeH);
+      ctx.fillStyle = '#120b14';
+      const offset = Math.floor((performance.now() * 0.12) % 40);
+      for (let x = -40 + offset; x < viewW + 40; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, sy);
+        ctx.lineTo(x + 20, sy);
+        ctx.lineTo(x + 10, sy + stripeH);
+        ctx.lineTo(x - 10, sy + stripeH);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Boss sprite preview on left of cutscene banner
+    const enemySheet = this.loader.getSheet('enemies');
+    if (enemySheet && bossIntro.bossKey) {
+      enemySheet.drawFrame(ctx, `${bossIntro.bossKey}_idle`, viewW * 0.22, bandY + bandH - 18, {
+        scale: 0.78,
+        flipX: false,
+      });
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = '900 28px Impact, "Arial Black", sans-serif';
+    ctx.fillStyle = flash ? '#ff3355' : '#ffe566';
+    ctx.fillText('⚠  WARNING: BOSS APPROACHING  ⚠', viewW * 0.56, bandY + 62);
+
+    ctx.font = '900 50px Impact, "Arial Black", sans-serif';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#08030c';
+    ctx.strokeText(bossIntro.title, viewW * 0.56, bandY + 124);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(bossIntro.title, viewW * 0.56, bandY + 124);
+
+    ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = '#72e8ff';
+    ctx.fillText(bossIntro.subtitle, viewW * 0.56, bandY + 164);
+    ctx.restore();
+  }
+
+  renderOverlay(ctx, viewW, viewH, mode, player, topScores = []) {
+    ctx.save();
+    ctx.fillStyle = mode === 'title' ? 'rgba(8, 4, 16, 0.74)' : 'rgba(10, 4, 14, 0.84)';
     ctx.fillRect(0, 0, viewW, viewH);
 
     // Center portrait showcase on Title / Victory / Game Over
     const pKey = mode === 'gameover' ? 'hurt' : (mode === 'victory' ? 'overdrive' : 'smirk');
     const pImg = this.portraits[pKey];
     if (pImg) {
-      const sz = 164;
+      const sz = 148;
       const px = viewW / 2 - sz / 2;
-      const py = 104;
+      const py = 54;
       ctx.fillStyle = '#ff2e55';
       ctx.fillRect(px - 6, py - 6, sz + 12, sz + 12);
       ctx.drawImage(pImg, px, py, sz, sz);
@@ -298,51 +379,89 @@ export class UIRenderer {
     ctx.strokeStyle = '#09030e';
 
     if (mode === 'title') {
-      ctx.font = '900 66px Impact, "Arial Black", sans-serif';
-      ctx.strokeText('RUCKUS', viewW / 2, 344);
+      ctx.font = '900 62px Impact, "Arial Black", sans-serif';
+      ctx.strokeText('RUCKUS', viewW / 2, 274);
       ctx.fillStyle = '#ff2e55';
-      ctx.fillText('RUCKUS', viewW / 2, 344);
+      ctx.fillText('RUCKUS', viewW / 2, 274);
 
-      ctx.font = '900 28px Impact, "Arial Black", sans-serif';
+      ctx.font = '900 25px Impact, "Arial Black", sans-serif';
       ctx.lineWidth = 5;
-      ctx.strokeText('THE HONEY BADGER  •  STREET ARCADE EDITION', viewW / 2, 384);
+      ctx.strokeText('THE HONEY BADGER  •  3-STAGE STREET ARCADE EDITION', viewW / 2, 310);
       ctx.fillStyle = '#ffe566';
-      ctx.fillText('THE HONEY BADGER  •  STREET ARCADE EDITION', viewW / 2, 384);
+      ctx.fillText('THE HONEY BADGER  •  3-STAGE STREET ARCADE EDITION', viewW / 2, 310);
 
-      ctx.font = 'bold 17px "Segoe UI", Arial, sans-serif';
+      ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
       ctx.fillStyle = '#e2e8f5';
-      ctx.fillText('MOVE: WASD / Arrows   •   PUNCH COMBO: J / Z   •   KICK: K / X   •   DASH: L / C', viewW / 2, 456);
-      ctx.fillText('JUMP: Space   •   GUARD: H / Ctrl   •   ZERO FEAR OVERDRIVE: Q / Shift', viewW / 2, 486);
+      ctx.fillText('KEYBOARD / GAMEPAD / TOUCH  •  MOVE: WASD/Arrows  •  COMBO: J/Z  •  KICK: K/X  •  DASH: L/C  •  ZERO FEAR: Q/Shift', viewW / 2, 354);
+
+      this._drawLeaderboardBox(ctx, viewW / 2, 384, topScores);
 
       if (Math.floor(performance.now() / 450) % 2 === 0) {
         ctx.font = '900 30px Impact, "Arial Black", sans-serif';
-        ctx.strokeText('PRESS ENTER OR CLICK TO BRAWL', viewW / 2, 570);
+        ctx.strokeText('PRESS ENTER, START, OR CLICK TO BRAWL', viewW / 2, 650);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('PRESS ENTER OR CLICK TO BRAWL', viewW / 2, 570);
+        ctx.fillText('PRESS ENTER, START, OR CLICK TO BRAWL', viewW / 2, 650);
       }
     } else if (mode === 'victory') {
-      ctx.font = '900 62px Impact, "Arial Black", sans-serif';
-      ctx.strokeText('STREETS CLEARED!', viewW / 2, 355);
+      ctx.font = '900 58px Impact, "Arial Black", sans-serif';
+      ctx.strokeText('CITY CLEARED! CHAMPION!', viewW / 2, 278);
       ctx.fillStyle = '#ffe566';
-      ctx.fillText('STREETS CLEARED!', viewW / 2, 355);
-
-      ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`FINAL SCORE: ${player.score}`, viewW / 2, 412);
-      ctx.fillStyle = '#72e8ff';
-      ctx.fillText('PRESS ENTER OR CLICK TO PLAY AGAIN', viewW / 2, 480);
-    } else if (mode === 'gameover') {
-      ctx.font = '900 64px Impact, "Arial Black", sans-serif';
-      ctx.strokeText('KNOCKED OUT', viewW / 2, 355);
-      ctx.fillStyle = '#ff3355';
-      ctx.fillText('KNOCKED OUT', viewW / 2, 355);
+      ctx.fillText('CITY CLEARED! CHAMPION!', viewW / 2, 278);
 
       ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`FINAL SCORE: ${player.score}`, viewW / 2, 412);
+      ctx.fillText(`FINAL SCORE: ${player.score}`, viewW / 2, 322);
+
+      this._drawLeaderboardBox(ctx, viewW / 2, 354, topScores);
+
+      ctx.fillStyle = '#72e8ff';
+      ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('PRESS ENTER OR CLICK TO PLAY AGAIN', viewW / 2, 646);
+    } else if (mode === 'gameover') {
+      ctx.font = '900 60px Impact, "Arial Black", sans-serif';
+      ctx.strokeText('KNOCKED OUT', viewW / 2, 278);
+      ctx.fillStyle = '#ff3355';
+      ctx.fillText('KNOCKED OUT', viewW / 2, 278);
+
+      ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`FINAL SCORE: ${player.score}`, viewW / 2, 322);
+
+      this._drawLeaderboardBox(ctx, viewW / 2, 354, topScores);
+
       ctx.fillStyle = '#ffe566';
-      ctx.fillText('PRESS ENTER OR CLICK TO RETRY', viewW / 2, 480);
+      ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('PRESS ENTER OR CLICK TO RETRY', viewW / 2, 646);
     }
+    ctx.restore();
+  }
+
+  _drawLeaderboardBox(ctx, centerX, topY, scores) {
+    const w = 440;
+    const h = 210;
+    const x = centerX - w / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(16, 10, 26, 0.90)';
+    ctx.fillRect(x, topY, w, h);
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, topY, w, h);
+
+    ctx.font = '900 18px Impact, "Arial Black", sans-serif';
+    ctx.fillStyle = '#ffd166';
+    ctx.textAlign = 'center';
+    ctx.fillText('TOP 5 STREET BRAWLERS', centerX, topY + 28);
+
+    ctx.font = 'bold 16px monospace';
+    scores.slice(0, 5).forEach((entry, idx) => {
+      const ry = topY + 62 + idx * 29;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = idx === 0 ? '#ffe566' : '#e4ebf8';
+      ctx.fillText(`${idx + 1}.  ${entry.initials.padEnd(3, ' ')}   STG ${entry.stage}`, x + 36, ry);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = idx === 0 ? '#ff5c7c' : '#72e8ff';
+      ctx.fillText(String(entry.score).padStart(7, '0'), x + w - 36, ry);
+    });
     ctx.restore();
   }
 }

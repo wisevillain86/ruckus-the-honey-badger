@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RUCKUS THE HONEY BADGER — Arcade Edition</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RUCKUS THE HONEY BADGER — 3-Stage Arcade Edition</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,24 +12,54 @@
       <div class="brand-badge">WISE² ARCADE</div>
       <h1>RUCKUS THE HONEY BADGER</h1>
       <div class="cabinet-actions">
-        <button id="btn-stage1" type="button">STAGE 1: NEON ALLEY</button>
-        <button id="btn-stage2" type="button">STAGE 2: CHROME DOCKS</button>
+        <button id="btn-stage1" type="button">STAGE 1: ALLEY</button>
+        <button id="btn-stage2" type="button">STAGE 2: DOCKS</button>
+        <button id="btn-stage3" type="button">STAGE 3: ROOFTOP</button>
+        <button id="btn-bgm" type="button">BGM: ON</button>
         <button id="btn-mute" type="button">SFX: ON</button>
+        <button id="btn-touch" type="button">TOUCH PAD</button>
       </div>
     </header>
 
     <main class="screen-frame">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Mobile / Tablet Virtual Arcade Touch Pad -->
+      <div id="touch-controls" class="touch-controls" aria-label="Arcade Touch Controls">
+        <div class="dpad">
+          <button type="button" class="d-btn d-up" data-action="up">▲</button>
+          <button type="button" class="d-btn d-left" data-action="left">◀</button>
+          <button type="button" class="d-btn d-right" data-action="right">▶</button>
+          <button type="button" class="d-btn d-down" data-action="down">▼</button>
+        </div>
+        <div class="action-pad">
+          <button type="button" class="a-btn a-punch" data-action="punch">PUNCH</button>
+          <button type="button" class="a-btn a-kick" data-action="kick">KICK</button>
+          <button type="button" class="a-btn a-dash" data-action="dash">DASH</button>
+          <button type="button" class="a-btn a-jump" data-action="jump">JUMP</button>
+          <button type="button" class="a-btn a-overdrive" data-action="overdrive">ZERO FEAR</button>
+        </div>
+      </div>
+
+      <!-- High-Score Arcade Initials Modal -->
+      <div id="score-modal" class="score-modal">
+        <form id="score-form" class="score-card">
+          <h2>NEW HIGH SCORE!</h2>
+          <p>Enter your 3-letter arcade tag:</p>
+          <input id="score-initials" type="text" maxlength="3" value="RCK" autocomplete="off" />
+          <button type="submit">SAVE SCORE</button>
+        </form>
+      </div>
     </main>
 
     <footer class="controls-strip">
-      <span><strong>MOVE:</strong> WASD / Arrows</span>
-      <span><strong>COMBO:</strong> J / Z</span>
-      <span><strong>KICK:</strong> K / X</span>
-      <span><strong>DASH:</strong> L / C</span>
-      <span><strong>JUMP:</strong> Space</span>
-      <span><strong>GUARD:</strong> H / Ctrl</span>
-      <span class="highlight"><strong>ZERO FEAR:</strong> Q / Shift</span>
+      <span><strong>MOVE:</strong> WASD / Arrows / D-Pad</span>
+      <span><strong>COMBO:</strong> J / Z / X-Btn</span>
+      <span><strong>KICK:</strong> K / X / B-Btn</span>
+      <span><strong>DASH:</strong> L / C / Y-Btn</span>
+      <span><strong>JUMP:</strong> Space / A-Btn</span>
+      <span><strong>GUARD:</strong> H / Ctrl / LB</span>
+      <span class="highlight"><strong>ZERO FEAR:</strong> Q / Shift / RB</span>
     </footer>
   </div>
 
