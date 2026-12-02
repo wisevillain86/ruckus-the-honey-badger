@@ -50,19 +50,43 @@ export class Player {
     this.comboCount = 0;
     this.comboDecay = 0;
     this.score = 0;
-    this.weapon = null; // { type: 'lead_pipe'|'steel_bat', name, uses, maxUses, bonusDmg, bonusReach }
+    this.weapon = null; // { type: 'lead_pipe'|'steel_bat', ... }
+    this.perks = {}; // { perkId: stackCount }
+    this.perkList = []; // ordered list of acquired perk metadata for HUD strip
+    this.stylePoints = 0; // 0..100 for D/C/B/A/S/RUCKUS! Style Rank
+    this._afterimageTick = 0;
+    this.pendingThornsBlast = false;
+  }
+
+  perkStacks(id) {
+    return this.perks[id] || 0;
+  }
+
+  addPerk(perk) {
+    this.perks[perk.id] = (this.perks[perk.id] || 0) + 1;
+    if (!this.perkList.find((p) => p.id === perk.id)) {
+      this.perkList.push({ id: perk.id, icon: perk.icon, name: perk.name, rarity: perk.rarity });
+    }
+    if (typeof perk.onAcquire === 'function') {
+      perk.onAcquire(this);
+    }
+  }
+
+  get isBerserk() {
+    return this.perkStacks('badger_berserker') > 0 && this.hp / this.maxHp <= 0.45;
   }
 
   equipWeapon(type) {
+    const tit = this.perkStacks('titanium_arsenal');
     if (type === 'lead_pipe') {
       this.weapon = {
         type,
         prefix: 'pipe',
         name: 'LEAD PIPE',
         perk: 'IRON CRACK',
-        uses: 12,
-        maxUses: 12,
-        bonusDmg: 14,
+        uses: 12 + tit * 8,
+        maxUses: 12 + tit * 8,
+        bonusDmg: 14 + tit * 12,
         bonusReach: 38,
         bonusKnock: 45,
         bonusRage: 6,
@@ -73,9 +97,9 @@ export class Player {
         prefix: 'bat',
         name: 'STEEL BAT',
         perk: 'HOME-RUN',
-        uses: 14,
-        maxUses: 14,
-        bonusDmg: 18,
+        uses: 14 + tit * 8,
+        maxUses: 14 + tit * 8,
+        bonusDmg: 18 + tit * 12,
         bonusReach: 50,
         bonusKnock: 130,
         bonusRage: 4,
@@ -109,17 +133,32 @@ export class Player {
 
   addRage(amount) {
     if (!this.isOverdrive) {
-      this.rage = Math.min(100, this.rage + amount);
+      const bonus = 1 + this.perkStacks('adrenaline_rush') * 0.35 + (this.stylePoints >= 68 ? 0.5 : 0);
+      this.rage = Math.min(100, this.rage + amount * bonus);
     }
   }
 
   registerHit(dmg, vfx) {
     this.comboCount++;
-    this.comboDecay = 2.6;
+    this.comboDecay = 2.8;
     this.snarlTimer = 0.6;
-    this.score += dmg * 10 * Math.min(5, 1 + Math.floor(this.comboCount / 3));
+    this.stylePoints = Math.min(100, this.stylePoints + (dmg >= 28 ? 11 : 7));
+
+    const scoreMult = (1 + this.perkStacks('golden_crits') * 0.5) * Math.min(5, 1 + Math.floor(this.comboCount / 3));
+    this.score += Math.round(dmg * 10 * scoreMult);
+
+    // Vampiric Honey perk: heal every 4th combo hit
+    const vamp = this.perkStacks('vampiric_honey');
+    if (vamp > 0 && this.comboCount % 4 === 0) {
+      const healAmt = vamp * 8;
+      this.heal(healAmt);
+      vfx?.spawnDamageNumber(this.x, this.y - this.z - 155, `+${healAmt} HP`, '#6ef7a0', false);
+    }
+
     if (vfx && this.comboCount > 0 && this.comboCount % 5 === 0) {
-      vfx.spawnDamageNumber(this.x, this.y - this.z - 165, `${this.comboCount} HIT!`, '#ff4d6d', true);
+      const callouts = ['SAVAGE!', 'SMASH!', 'RUCKUS!', 'BRUTAL!'];
+      const tag = callouts[(Math.floor(this.comboCount / 5) - 1) % callouts.length];
+      vfx.spawnDamageNumber(this.x, this.y - this.z - 175, `${this.comboCount} HIT ${tag}`, '#ff4d6d', true);
     }
   }
 
@@ -134,6 +173,11 @@ export class Player {
     this.flashTimer = 0.14;
     this.invulnTimer = isGuarding ? 0.25 : 0.55;
 
+    if (this.perkStacks('thorns_counter') > 0) {
+      this.pendingThornsBlast = true;
+      this.addRage(15);
+    }
+
     if (!isGuarding) {
       this.state = 'hurt';
       this.attackType = null;
@@ -141,6 +185,7 @@ export class Player {
       this.vx = (this.x < fromX ? -1 : 1) * 180;
       this.anim.play('hurt', true);
       this.comboCount = 0;
+      this.stylePoints = Math.max(0, this.stylePoints - 24);
       vfx.triggerHitStop(40);
       vfx.triggerCameraImpulse(this.x < fromX ? -1 : 1, 0.2, 12);
       vfx.spawnImpact(this.x, this.y - this.z - 90, false);
@@ -186,7 +231,7 @@ export class Player {
     if (!spec) return null;
     if (this.attackTimer < spec.activeStart || this.attackTimer > spec.activeEnd) return null;
 
-    const mult = this.isOverdrive ? 1.45 : 1.0;
+    const mult = (this.isOverdrive ? 1.45 : 1.0) * (this.isBerserk ? 1.40 : 1.0);
     const isMeleePunch = ['jab', 'cross', 'uppercut'].includes(this.attackType);
     const wReach = this.weapon && isMeleePunch ? this.weapon.bonusReach : 0;
     const wDmg = this.weapon && isMeleePunch ? this.weapon.bonusDmg : 0;
@@ -198,15 +243,20 @@ export class Player {
       ? this.x + reach
       : (this.facing === 1 ? this.x + reach : this.x + 12);
 
+    const critChance = this.perkStacks('golden_crits') * 0.25;
+    const isCrit = critChance > 0 && Math.random() < critChance;
+    const baseDmg = Math.round((spec.dmg + wDmg) * mult);
+
     return {
       x0,
       x1,
       y: this.y,
       depth: spec.depth,
-      dmg: Math.round((spec.dmg + wDmg) * mult),
+      dmg: isCrit ? baseDmg * 2 : baseDmg,
+      isCrit,
       knockX: (spec.knockX + (this.weapon && isMeleePunch ? this.weapon.bonusKnock : 0)) * (this.isOverdrive ? 1.2 : 1.0),
       launchZ: spec.launchZ || (this.weapon?.type === 'steel_bat' && this.attackType === 'cross' ? 180 : 0),
-      heavy: spec.heavy || this.isOverdrive || (this.weapon && isMeleePunch),
+      heavy: spec.heavy || this.isOverdrive || isCrit || (this.weapon && isMeleePunch),
       rage: spec.rage + (this.weapon && isMeleePunch ? this.weapon.bonusRage : 0),
       type: this.attackType,
       usedWeapon: Boolean(this.weapon && isMeleePunch),
@@ -223,9 +273,22 @@ export class Player {
       this.comboDecay -= dt;
       if (this.comboDecay <= 0) this.comboCount = 0;
     }
+    if (this.stylePoints > 0) {
+      this.stylePoints = Math.max(0, this.stylePoints - dt * 5.2);
+    }
 
     if (this.overdriveTimer > 0) {
       this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
+    }
+
+    // Spawn Crimson Afterimage clones during Dash Tackle, Kick, or Overdrive sprints
+    const hasClone = this.perkStacks('shadow_clone') > 0;
+    if ((hasClone && (this.attackType === 'dash_tackle' || this.attackType === 'kick')) || this.isOverdrive) {
+      this._afterimageTick -= dt;
+      if (this._afterimageTick <= 0) {
+        this._afterimageTick = 0.055;
+        vfx?.spawnAfterimage(this.sheet, this.anim.currentFrameName, this.x, this.y - this.z, this.scale, this.facing === -1);
+      }
     }
 
     // Victory lock
@@ -279,9 +342,10 @@ export class Player {
         this.state = 'guard';
         this.anim.play('guard');
       } else {
-        // Movement in 2.5D X / Y lane
-        const spdX = this.isOverdrive ? 360 : 285;
-        const spdY = this.isOverdrive ? 205 : 165;
+        // Movement in 2.5D X / Y lane (boosted by Adrenaline Rush & Overdrive)
+        const speedBoost = 1 + this.perkStacks('adrenaline_rush') * 0.22;
+        const spdX = (this.isOverdrive ? 360 : 285) * speedBoost;
+        const spdY = (this.isOverdrive ? 205 : 165) * speedBoost;
         let mx = 0;
         let my = 0;
         if (input.held('left')) mx -= 1;

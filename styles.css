@@ -587,6 +587,170 @@ html, body {
 .a-jump      { background: rgba(52, 208, 112, 0.68); }
 .a-overdrive { grid-column: span 2; background: linear-gradient(135deg, rgba(255, 30, 66, 0.88), rgba(255, 180, 30, 0.88)); }
 
+/* 4. Roguelite 3-Card Street Mutation Draft Overlay */
+.perk-draft-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(36, 12, 48, 0.90) 0%, rgba(6, 3, 12, 0.95) 85%);
+  z-index: 32;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.perk-draft-overlay.visible {
+  display: flex;
+}
+
+.perk-draft-shell {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.perk-draft-eyebrow {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 2.5px;
+  color: #72e8ff;
+}
+
+.perk-draft-title {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 40px;
+  letter-spacing: 3px;
+  color: #ffe566;
+  text-shadow: 0 4px 0 #14050c, 0 0 20px rgba(255, 46, 85, 0.55);
+}
+
+.perk-cards-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.perk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  padding: 20px 18px;
+  border-radius: 10px;
+  border: 2px solid #72e8ff;
+  background: linear-gradient(180deg, rgba(24, 18, 40, 0.96) 0%, rgba(12, 8, 22, 0.98) 100%);
+  color: #f4f7ff;
+  cursor: pointer;
+  transition: transform 0.14s, box-shadow 0.15s;
+}
+
+.perk-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 14px 36px rgba(255, 46, 85, 0.45);
+}
+
+.perk-card.rarity-GOLD {
+  border-color: #ffd166;
+  background: linear-gradient(180deg, rgba(46, 32, 14, 0.96) 0%, rgba(18, 11, 10, 0.98) 100%);
+}
+
+.perk-card.rarity-MYTHIC {
+  border-color: #ff3b6b;
+  background: linear-gradient(180deg, rgba(58, 12, 32, 0.96) 0%, rgba(18, 6, 18, 0.98) 100%);
+  box-shadow: 0 0 24px rgba(255, 46, 85, 0.35);
+}
+
+.perk-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.perk-key {
+  font-family: Impact, monospace;
+  font-size: 14px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.perk-rarity-pill {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.perk-icon {
+  font-size: 46px;
+  line-height: 1;
+  margin: 4px 0;
+}
+
+.perk-name {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 22px;
+  letter-spacing: 1.2px;
+  color: #ffe566;
+}
+
+.perk-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #72e8ff;
+}
+
+.perk-desc {
+  font-size: 14px;
+  line-height: 1.42;
+  color: #dce4f4;
+  flex: 1;
+}
+
+.perk-stack-note {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6ef7a0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.perk-draft-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c2ccdf;
+  margin-top: 4px;
+}
+
+.reroll-btn {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 15px;
+  letter-spacing: 1.2px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 2px solid #72e8ff;
+  background: rgba(18, 44, 62, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.reroll-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .score-modal {
   display: none;
   position: absolute;

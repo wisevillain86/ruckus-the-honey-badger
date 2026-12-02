@@ -15,6 +15,7 @@ import { Enemy } from './entities/enemies.js';
 import { StreetProp } from './entities/props.js';
 import { LEVELS } from './levels/level_data.js';
 import { STORY_SCENES } from './levels/story_data.js';
+import { rollPerkDraft, PERK_RARITIES } from './core/perks.js';
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -34,10 +35,12 @@ class RuckusGame {
     this.input = new InputManager();
     this.leaderboard = new Leaderboard();
 
-    this.mode = 'loading'; // loading | intro_video | title | story | playing | paused | stage_clear | victory | gameover
+    this.mode = 'loading'; // loading | intro_video | title | story | perk_draft | playing | paused | stage_clear | victory | gameover
     this.activeStory = null;
     this._afterStoryAction = null;
     this.titleScrollX = 0;
+    this.draftCards = [];
+    this.rerollsLeft = 1;
     this.levelIndex = 0;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -223,6 +226,21 @@ class RuckusGame {
       });
     });
 
+    // Reroll button & number keys [1][2][3] for Roguelite 3-Card Street Mutation Draft
+    document.getElementById('btn-perk-reroll')?.addEventListener('click', () => {
+      if (this.mode !== 'perk_draft' || this.rerollsLeft <= 0) return;
+      this.rerollsLeft--;
+      this.audio.playPickup();
+      this._renderPerkDraftCards();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (this.mode !== 'perk_draft') return;
+      if (e.key === '1' && this.draftCards[0]) this._pickPerk(0);
+      else if (e.key === '2' && this.draftCards[1]) this._pickPerk(1);
+      else if (e.key === '3' && this.draftCards[2]) this._pickPerk(2);
+    });
+
     // High-score modal submit
     const form = document.getElementById('score-form');
     const inputEl = document.getElementById('score-initials');
@@ -402,6 +420,63 @@ class RuckusGame {
     this.stageBannerTimer = 2.6;
     this.stageClearTimer = 0;
     this.bossIntro = null;
+    this.rerollsLeft = 1;
+    this._hidePerkDraft();
+  }
+
+  _openPerkDraft() {
+    this.draftCards = rollPerkDraft(this.player.perks, 3);
+    if (this.draftCards.length === 0) return;
+    this.mode = 'perk_draft';
+    this.audio.playPickup();
+    this._renderPerkDraftCards();
+    document.getElementById('perk-draft-overlay')?.classList.add('visible');
+  }
+
+  _renderPerkDraftCards() {
+    const grid = document.getElementById('perk-cards-grid');
+    const rerollBtn = document.getElementById('btn-perk-reroll');
+    if (rerollBtn) {
+      rerollBtn.disabled = this.rerollsLeft <= 0;
+      rerollBtn.textContent = `🎲 REROLL DECK (${this.rerollsLeft} LEFT)`;
+    }
+    if (!grid) return;
+    grid.innerHTML = '';
+    this.draftCards.forEach((perk, idx) => {
+      const rar = PERK_RARITIES[perk.rarity] || PERK_RARITIES.STREET;
+      const curStacks = this.player.perkStacks(perk.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `perk-card rarity-${perk.rarity}`;
+      card.innerHTML = `
+        <div class="perk-card-top">
+          <span class="perk-key">[${idx + 1}]</span>
+          <span class="perk-rarity-pill" style="color:${rar.color}">${rar.label}</span>
+        </div>
+        <div class="perk-icon">${perk.icon}</div>
+        <div class="perk-name">${perk.name}</div>
+        <div class="perk-tag">${perk.tag}</div>
+        <div class="perk-desc">${perk.desc}</div>
+        <div class="perk-stack-note">${curStacks > 0 ? `UPGRADE TO LV.${curStacks + 1} / ${perk.maxStacks}` : `NEW MUTATION (MAX LV.${perk.maxStacks})`}</div>
+      `;
+      card.addEventListener('click', () => this._pickPerk(idx));
+      grid.appendChild(card);
+    });
+  }
+
+  _pickPerk(idx) {
+    const perk = this.draftCards[idx];
+    if (!perk) return;
+    this.player.addPerk(perk);
+    this._hidePerkDraft();
+    this.mode = 'playing';
+    this.vfx.spawnShockwave(this.player.x, this.player.y - 60, 1.15);
+    this.vfx.spawnDamageNumber(this.player.x, this.player.y - 165, `${perk.icon} ${perk.name}!`, '#ffe566', true);
+    this.audio.playZeroFear();
+  }
+
+  _hidePerkDraft() {
+    document.getElementById('perk-draft-overlay')?.classList.remove('visible');
   }
 
   _spawnWave(wave) {
@@ -448,10 +523,57 @@ class RuckusGame {
         if (e.takeHit(box.dmg, knockDir, box.knockX, box.launchZ, box.heavy, this.vfx, this.audio)) {
           this.player.registerHit(box.dmg, this.vfx);
           this.player.addRage(box.rage);
+          if (box.isCrit) {
+            this.vfx.spawnDamageNumber(e.x, e.y - 155, 'CRIT!', '#ffe566', true);
+          }
           if (box.usedWeapon) {
             hitSomethingWithWeapon = true;
             this.audio.playHit(true, true);
           }
+
+          // PERK: Inferno Knuckles (fire burn DoT)
+          const burnStacks = this.player.perkStacks('inferno_knuckles');
+          if (burnStacks > 0) e.ignite(6 * burnStacks, 3.0);
+
+          // PERK: Demolition Bowler (heavy knockback turns enemy into bowling ball)
+          if (box.heavy && this.player.perkStacks('bowling_knockback') > 0 && !e.isBoss) {
+            e.bowlingTimer = 0.48;
+          }
+
+          // PERK: High-Voltage Chain Lightning (arcs to 2 nearby enemies)
+          const arcStacks = this.player.perkStacks('chain_lightning');
+          if (arcStacks > 0) {
+            const nearby = this.enemies
+              .filter((other) => other !== e && other.state !== 'dead' && Math.hypot(other.x - e.x, other.y - e.y) < 280)
+              .slice(0, 2);
+            for (const target of nearby) {
+              const arcDmg = Math.max(6, Math.round(box.dmg * (0.45 + arcStacks * 0.15)));
+              this.vfx.spawnLightningArc(e.x, e.y - 88, target.x, target.y - 88);
+              target.takeHit(arcDmg, target.x >= e.x ? 1 : -1, 60, 0, false, this.vfx, null);
+              if (target.hp <= 0) this.player.score += target.score;
+            }
+          }
+
+          // PERK: Crimson Afterimage Echo Strike on Dash Tackle / Kick
+          const cloneStacks = this.player.perkStacks('shadow_clone');
+          if (cloneStacks > 0 && (box.type === 'dash_tackle' || box.type === 'kick') && e.state !== 'dead') {
+            const echoDmg = Math.round(box.dmg * 0.45 * cloneStacks);
+            e.takeHit(echoDmg, knockDir, 60, 0, false, this.vfx, null);
+            this.vfx.spawnDamageNumber(e.x + knockDir * 18, e.y - 135, `ECHO +${echoDmg}`, '#ff4d88', false);
+          }
+
+          // PERK: Cyclone Uppercut pulls nearby enemies inward & juggles them
+          const cycStacks = this.player.perkStacks('cyclone_uppercut');
+          if (cycStacks > 0 && box.type === 'uppercut') {
+            this.vfx.spawnShockwave(this.player.x + this.player.facing * 60, this.player.y - 70, 1.15);
+            for (const other of this.enemies) {
+              if (other !== e && other.state !== 'dead' && Math.hypot(other.x - this.player.x, other.y - this.player.y) < 260) {
+                other.x += (this.player.x + this.player.facing * 75 - other.x) * 0.55;
+                other.takeHit(10 * cycStacks, knockDir, 40, 290, false, this.vfx, null);
+              }
+            }
+          }
+
           if (e.hp <= 0) {
             this.player.score += e.score;
           }
@@ -515,6 +637,11 @@ class RuckusGame {
         this.audio.unlock();
         this._advanceStory();
       }
+      this.input.clearPressed();
+      return;
+    }
+
+    if (this.mode === 'perk_draft') {
       this.input.clearPressed();
       return;
     }
@@ -616,18 +743,49 @@ class RuckusGame {
     // Resolve Ruckus melee hitboxes
     this._resolveCombat();
 
+    // PERK: Iron Skin Counter Thorns Shockwave
+    if (this.player.pendingThornsBlast) {
+      this.player.pendingThornsBlast = false;
+      const thStacks = this.player.perkStacks('thorns_counter');
+      this.vfx.spawnShockwave(this.player.x, this.player.y - 65, 1.2);
+      for (const e of this.enemies) {
+        if (e.state !== 'dead' && Math.hypot(e.x - this.player.x, e.y - this.player.y) < 190) {
+          e.takeHit(16 * thStacks, e.x >= this.player.x ? 1 : -1, 180, 140, false, this.vfx, this.audio);
+        }
+      }
+    }
+
+    // PERK: Zero Fear Chrono Bullet-Time slows enemies & projectiles to 42% speed
+    const bulletTime = this.player.isOverdrive && this.player.perkStacks('bullet_time') > 0;
+    this.vfx.bulletTimeActive = bulletTime;
+    const enemyDt = bulletTime ? dt * 0.42 : dt;
+
     // Update enemies
     const arenaBounds = { minX: this.cameraX + 32, maxX: this.cameraX + VIEW_W - 32 };
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      e.update(dt, this.player, this.projectiles, arenaBounds, this.vfx, this.audio);
+      e.update(enemyDt, this.player, this.projectiles, arenaBounds, this.vfx, this.audio);
+
+      // PERK: Demolition Bowler — knocked-back enemy slams into other enemies!
+      if (e.bowlingTimer > 0 && Math.abs(e.vx) > 70) {
+        const bowlStacks = this.player.perkStacks('bowling_knockback');
+        for (const other of this.enemies) {
+          if (other !== e && other.state !== 'dead' && Math.abs(other.x - e.x) < 46 && Math.abs(other.y - e.y) < 36) {
+            e.bowlingTimer = 0;
+            other.takeHit(22 * bowlStacks, Math.sign(e.vx) || 1, 210, 180, true, this.vfx, this.audio);
+            this.vfx.spawnDamageNumber(other.x, other.y - 140, 'STRIKE!', '#ff9233', true);
+            break;
+          }
+        }
+      }
+
       if (!e.alive) this.enemies.splice(i, 1);
     }
 
     // Update projectiles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
-      pr.update(dt, this.player, this.vfx, this.audio);
+      pr.update(enemyDt, this.player, this.vfx, this.audio);
       if (!pr.alive) this.projectiles.splice(i, 1);
     }
 
@@ -638,7 +796,7 @@ class RuckusGame {
       if (!prop.alive) this.props.splice(i, 1);
     }
 
-    // Check wave completion
+    // Check wave completion -> Trigger 3-Card Roguelite Street Mutation Draft after Waves 1, 3, 5, 7!
     if (this.waveActive && this.enemies.every((e) => e.state === 'dead')) {
       this.waveActive = false;
       this.cameraLocked = false;
@@ -648,6 +806,8 @@ class RuckusGame {
         this.mode = 'stage_clear';
         this.stageClearTimer = 2.4;
         this.vfx.spawnDamageNumber(this.player.x, this.player.y - 165, 'STAGE CLEAR!', '#ffe566', true);
+      } else if (this.waveIndex === 1 || this.waveIndex === 3 || this.waveIndex === 5 || this.waveIndex === 7) {
+        this._openPerkDraft();
       }
     }
 
@@ -697,7 +857,7 @@ class RuckusGame {
     const activeBoss = this.enemies.find((e) => e.isBoss && e.state !== 'dead') || null;
     const canAdvance = this.mode === 'playing' && !this.waveActive && this.waveIndex < lvl.waves.length;
 
-    if (this.mode === 'playing' || this.mode === 'stage_clear' || this.mode === 'paused') {
+    if (this.mode === 'playing' || this.mode === 'stage_clear' || this.mode === 'paused' || this.mode === 'perk_draft') {
       const enemiesLeft = this.enemies.filter((e) => e.state !== 'dead').length;
       const stageProgress = Math.max(0, Math.min(1, this.player.x / Math.max(1, lvl.length - 400)));
       this.ui.renderHUD(ctx, VIEW_W, VIEW_H, {

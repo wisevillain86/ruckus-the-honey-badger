@@ -4,6 +4,8 @@
  * and beveled metallic arcade HP / Zero Fear / Boss gauges.
  */
 
+import { getStyleRank, PERK_RARITIES } from '../core/perks.js';
+
 export class UIRenderer {
   constructor(loader) {
     this.loader = loader;
@@ -242,7 +244,50 @@ export class UIRenderer {
       ctx.fillText(`${player.comboCount} HIT COMBO!`, 0, 0);
       ctx.restore();
     }
+
+    // Street Style Rank Badge (D -> C -> B -> A -> S -> RUCKUS!)
+    if (player.stylePoints >= 10) {
+      const st = getStyleRank(player.stylePoints);
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.font = '900 13px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#c8d4e8';
+      ctx.fillText('STYLE RANK', viewW - 26, 134);
+      ctx.font = '900 38px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#120512';
+      ctx.strokeText(st.rank, viewW - 26, 172);
+      ctx.fillStyle = st.color;
+      ctx.fillText(st.rank, viewW - 26, 172);
+      ctx.restore();
+    }
     ctx.restore();
+
+    // Active Roguelite Street Mutation Build Strip (bottom-left)
+    if (player.perkList && player.perkList.length > 0) {
+      ctx.save();
+      const startX = 22;
+      const startY = viewH - 54;
+      player.perkList.slice(0, 8).forEach((p, idx) => {
+        const bx = startX + idx * 46;
+        const rar = PERK_RARITIES[p.rarity] || PERK_RARITIES.STREET;
+        const stacks = player.perkStacks(p.id);
+        ctx.fillStyle = rar.bg;
+        ctx.fillRect(bx, startY, 38, 38);
+        ctx.strokeStyle = rar.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, startY, 38, 38);
+        ctx.font = '20px "Segoe UI Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.icon, bx + 19, startY + 26);
+        if (stacks > 1) {
+          ctx.font = '900 11px Arial, sans-serif';
+          ctx.fillStyle = '#ffe566';
+          ctx.fillText(`x${stacks}`, bx + 30, startY + 35);
+        }
+      });
+      ctx.restore();
+    }
 
     // 4. Boss Health Bar (bottom-center when Boss is active)
     if (boss && boss.state !== 'dead') {

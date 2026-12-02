@@ -157,6 +157,15 @@ export class Enemy {
     this.flashTimer = 0;
     this.deadTimer = 0;
     this.walkBob = Math.random() * Math.PI * 2;
+    this.burnTimer = 0;
+    this.burnTick = 0;
+    this.burnDps = 0;
+    this.bowlingTimer = 0;
+  }
+
+  ignite(dps = 6, dur = 3.0) {
+    this.burnDps = Math.max(this.burnDps, dps);
+    this.burnTimer = Math.max(this.burnTimer, dur);
   }
 
   get alive() {
@@ -198,6 +207,27 @@ export class Enemy {
   update(dt, player, projectiles, bounds, vfx, audio) {
     if (this.flashTimer > 0) this.flashTimer = Math.max(0, this.flashTimer - dt);
     if (this.attackCd > 0) this.attackCd = Math.max(0, this.attackCd - dt);
+    if (this.bowlingTimer > 0) this.bowlingTimer = Math.max(0, this.bowlingTimer - dt);
+
+    // Inferno Knuckles fire burn DoT
+    if (this.burnTimer > 0 && this.state !== 'dead') {
+      this.burnTimer -= dt;
+      this.burnTick -= dt;
+      if (Math.random() < 0.35) vfx?.spawnFlameSpark(this.x, this.y - this.z);
+      if (this.burnTick <= 0) {
+        this.burnTick = 0.5;
+        const bdmg = Math.max(2, Math.round(this.burnDps * 0.5));
+        this.hp = Math.max(0, this.hp - bdmg);
+        vfx?.spawnDamageNumber(this.x, this.y - this.z - 120, `🔥${bdmg}`, '#ff8833', false);
+        if (this.hp <= 0) {
+          this.state = 'dead';
+          this.deadTimer = 0;
+          this.vz = 180;
+          vfx?.spawnShockwave(this.x, this.y - 35, 0.7);
+          audio?.playKO(this.isBoss);
+        }
+      }
+    }
 
     // Z gravity for knockups
     if (this.z > 0 || this.vz > 0) {

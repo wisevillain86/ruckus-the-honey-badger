@@ -9,6 +9,9 @@ export class VFXManager {
     this.effects = [];
     this.particles = [];
     this.popups = [];
+    this.lightningArcs = [];
+    this.afterimages = [];
+    this.bulletTimeActive = false;
 
     // Hit-stop freeze timer (seconds)
     this.hitStopTimer = 0;
@@ -135,6 +138,38 @@ export class VFXManager {
     });
   }
 
+  spawnLightningArc(x1, y1, x2, y2) {
+    const segs = 6;
+    const pts = [{ x: x1, y: y1 }];
+    for (let i = 1; i < segs; i++) {
+      const t = i / segs;
+      pts.push({
+        x: x1 + (x2 - x1) * t + (Math.random() - 0.5) * 28,
+        y: y1 + (y2 - y1) * t + (Math.random() - 0.5) * 28,
+      });
+    }
+    pts.push({ x: x2, y: y2 });
+    this.lightningArcs.push({ pts, life: 0.22, maxLife: 0.22 });
+  }
+
+  spawnAfterimage(sheet, frame, x, y, scale, flipX, tintColor = '#ff2048') {
+    if (!sheet || !frame) return;
+    this.afterimages.push({ sheet, frame, x, y, scale, flipX, tintColor, life: 0.28, maxLife: 0.28 });
+  }
+
+  spawnFlameSpark(x, y) {
+    this.particles.push({
+      x: x + (Math.random() - 0.5) * 34,
+      y: y - 40 - Math.random() * 65,
+      vx: (Math.random() - 0.5) * 45,
+      vy: -95 - Math.random() * 85,
+      life: 0.34,
+      maxLife: 0.34,
+      color: Math.random() > 0.4 ? '#ff7b24' : '#ffe45e',
+      size: 4 + Math.random() * 3,
+    });
+  }
+
   /** Returns true if simulation should freeze for hit-stop this tick. */
   stepHitStop(dt) {
     // Camera spring always updates smoothly even during brief hit-stop
@@ -177,10 +212,51 @@ export class VFXManager {
       pop.vy *= 0.94;
       if (pop.life <= 0) this.popups.splice(i, 1);
     }
+
+    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
+      this.lightningArcs[i].life -= dt;
+      if (this.lightningArcs[i].life <= 0) this.lightningArcs.splice(i, 1);
+    }
+
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      this.afterimages[i].life -= dt;
+      if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
+    }
   }
 
   renderWorld(ctx, cameraX) {
     const propsSheet = this.loader.getSheet('props_vfx');
+
+    // Glowing Crimson Shadow Clone Afterimages
+    for (const img of this.afterimages) {
+      const alpha = (img.life / img.maxLife) * 0.58;
+      img.sheet.drawFrame(ctx, img.frame, img.x - cameraX, img.y, {
+        scale: img.scale,
+        flipX: img.flipX,
+        alpha,
+        tintColor: img.tintColor,
+        tintAlpha: 0.72,
+      });
+    }
+
+    // Jagged High-Voltage Chain Lightning Bolts
+    if (this.lightningArcs.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const arc of this.lightningArcs) {
+        const a = arc.life / arc.maxLife;
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#48e8ff';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        arc.pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x - cameraX, p.y) : ctx.lineTo(p.x - cameraX, p.y)));
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Raster anime slash / impact / shockwave sprites
     for (const fx of this.effects) {
@@ -259,6 +335,16 @@ export class VFXManager {
           // Graceful no-op if canvas is tainted on file://
         }
       }
+    }
+
+    if (this.bulletTimeActive) {
+      ctx.save();
+      const btGrad = ctx.createRadialGradient(w / 2, h / 2, h * 0.28, w / 2, h / 2, w * 0.65);
+      btGrad.addColorStop(0, 'rgba(30, 10, 60, 0)');
+      btGrad.addColorStop(1, 'rgba(130, 20, 255, 0.30)');
+      ctx.fillStyle = btGrad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
 
     if (this.flashAlpha > 0.01) {
