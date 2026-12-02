@@ -2,11 +2,11 @@
   "meta": {
     "image": "ruckus_weapons_master.png",
     "size": {
-      "w": 1280,
+      "w": 2240,
       "h": 640
     },
     "cellSize": 320,
-    "frameCount": 8
+    "frameCount": 14
   },
   "frames": {
     "bat_idle": {
@@ -21,7 +21,7 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "bat_walk": {
+    "bat_walk_1": {
       "x": 320,
       "y": 0,
       "w": 320,
@@ -33,7 +33,7 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "bat_swing": {
+    "bat_walk_2": {
       "x": 640,
       "y": 0,
       "w": 320,
@@ -45,8 +45,44 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "bat_upper": {
+    "bat_walk_3": {
       "x": 960,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_walk_4": {
+      "x": 1280,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_swing": {
+      "x": 1600,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_upper": {
+      "x": 1920,
       "y": 0,
       "w": 320,
       "h": 320,
@@ -69,7 +105,7 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "pipe_walk": {
+    "pipe_walk_1": {
       "x": 320,
       "y": 320,
       "w": 320,
@@ -81,7 +117,7 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "pipe_swing": {
+    "pipe_walk_2": {
       "x": 640,
       "y": 320,
       "w": 320,
@@ -93,8 +129,44 @@
       "anchorX": 0.5,
       "anchorY": 0.98125
     },
-    "pipe_upper": {
+    "pipe_walk_3": {
       "x": 960,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_walk_4": {
+      "x": 1280,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_swing": {
+      "x": 1600,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_upper": {
+      "x": 1920,
       "y": 320,
       "w": 320,
       "h": 320,

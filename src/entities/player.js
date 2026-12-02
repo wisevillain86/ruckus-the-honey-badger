@@ -365,13 +365,15 @@ export class Player {
       const pfx = this.weapon.prefix; // 'bat' or 'pipe'
       let wFrame = null;
       if (this.state === 'idle') wFrame = `${pfx}_idle`;
-      else if (this.state === 'walk') wFrame = `${pfx}_walk`;
+      else if (this.state === 'walk') {
+        const step = (this.anim.frameIndex % 4) + 1;
+        wFrame = `${pfx}_walk_${step}`;
+      }
       else if (this.state === 'attack' && (this.attackType === 'jab' || this.attackType === 'cross')) wFrame = `${pfx}_swing`;
       else if (this.state === 'attack' && this.attackType === 'uppercut') wFrame = `${pfx}_upper`;
 
       if (wFrame) {
-        const walkBob = this.state === 'walk' ? Math.abs(Math.sin(performance.now() * 0.015)) * -6 : 0;
-        weaponSheet.drawFrame(ctx, wFrame, sx, this.y - this.z + walkBob, drawOpts);
+        weaponSheet.drawFrame(ctx, wFrame, sx, this.y - this.z, drawOpts);
         return;
       }
     }

@@ -103,20 +103,29 @@ def composite_weapon_pose(base_frame_name: str, weapon_img: Image.Image, hand_x_
 
 
 def build_ruckus_weapons_atlas():
+    # Full 4-frame animated walk cycles + idle + swing + uppercut for both Steel Bat & Lead Pipe
+    # Front-fist coordinates per Ruckus master frame:
+    # idle_1:(192,86), walk_1:(198,96), walk_2:(192,114), walk_3:(196,94), walk_4:(196,112), cross:(210,74), uppercut:(200,48)
     frames_spec = [
-        # STEEL BAT — gripped cleanly in Ruckus's FRONT LEAD FIST (angled forward-up, clear of face!) + huge golden slugger swing
+        # Row 1: STEEL BAT idle + 4-frame animated walk + swing + uppercut
         ("bat_idle",   composite_weapon_pose("idle_1",   draw_cel_bat(angle_deg=-18, swing_arc=False), 192, 86, behind_body=False)),
-        ("bat_walk",   composite_weapon_pose("walk_2",   draw_cel_bat(angle_deg=-26, swing_arc=False), 192, 114, behind_body=False)),
-        ("bat_swing",  composite_weapon_pose("cross",    draw_cel_bat(angle_deg=-58, swing_arc=True), 210, 74, behind_body=False)),
-        ("bat_upper",  composite_weapon_pose("uppercut", draw_cel_bat(angle_deg=-24, swing_arc=True), 200, 48, behind_body=False)),
-        # LEAD PIPE — held forward-up in lead fist at a lower heavy iron-guard angle + cyan crack swing
-        ("pipe_idle",  composite_weapon_pose("idle_1",   draw_cel_pipe(angle_deg=-34, swing_arc=False), 192, 86, behind_body=False)),
-        ("pipe_walk",  composite_weapon_pose("walk_2",   draw_cel_pipe(angle_deg=-42, swing_arc=False), 192, 114, behind_body=False)),
-        ("pipe_swing", composite_weapon_pose("cross",    draw_cel_pipe(angle_deg=-60, swing_arc=True), 210, 74, behind_body=False)),
-        ("pipe_upper", composite_weapon_pose("uppercut", draw_cel_pipe(angle_deg=-22, swing_arc=True), 202, 46, behind_body=False)),
+        ("bat_walk_1", composite_weapon_pose("walk_1",   draw_cel_bat(angle_deg=-22, swing_arc=False), 198, 96, behind_body=False)),
+        ("bat_walk_2", composite_weapon_pose("walk_2",   draw_cel_bat(angle_deg=-28, swing_arc=False), 192, 114, behind_body=False)),
+        ("bat_walk_3", composite_weapon_pose("walk_3",   draw_cel_bat(angle_deg=-18, swing_arc=False), 196, 94, behind_body=False)),
+        ("bat_walk_4", composite_weapon_pose("walk_4",   draw_cel_bat(angle_deg=-26, swing_arc=False), 196, 112, behind_body=False)),
+        ("bat_swing",  composite_weapon_pose("cross",    draw_cel_bat(angle_deg=-58, swing_arc=True),  210, 74, behind_body=False)),
+        ("bat_upper",  composite_weapon_pose("uppercut", draw_cel_bat(angle_deg=-24, swing_arc=True),  200, 48, behind_body=False)),
+        # Row 2: LEAD PIPE idle + 4-frame animated walk + swing + uppercut
+        ("pipe_idle",   composite_weapon_pose("idle_1",   draw_cel_pipe(angle_deg=-32, swing_arc=False), 192, 86, behind_body=False)),
+        ("pipe_walk_1", composite_weapon_pose("walk_1",   draw_cel_pipe(angle_deg=-36, swing_arc=False), 198, 96, behind_body=False)),
+        ("pipe_walk_2", composite_weapon_pose("walk_2",   draw_cel_pipe(angle_deg=-42, swing_arc=False), 192, 114, behind_body=False)),
+        ("pipe_walk_3", composite_weapon_pose("walk_3",   draw_cel_pipe(angle_deg=-32, swing_arc=False), 196, 94, behind_body=False)),
+        ("pipe_walk_4", composite_weapon_pose("walk_4",   draw_cel_pipe(angle_deg=-40, swing_arc=False), 196, 112, behind_body=False)),
+        ("pipe_swing",  composite_weapon_pose("cross",    draw_cel_pipe(angle_deg=-60, swing_arc=True),  210, 74, behind_body=False)),
+        ("pipe_upper",  composite_weapon_pose("uppercut", draw_cel_pipe(angle_deg=-22, swing_arc=True),  202, 46, behind_body=False)),
     ]
 
-    cols, rows = 4, 2
+    cols, rows = 7, 2
     atlas = Image.new("RGBA", (cols * CELL, rows * CELL), (0, 0, 0, 0))
     meta_frames = {}
 
