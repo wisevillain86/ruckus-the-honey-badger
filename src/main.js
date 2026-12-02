@@ -62,7 +62,7 @@ class RuckusGame {
   _bindControls() {
     // Ensure any user keypress or tap immediately unlocks & starts active BGM (browser autoplay compliance)
     const resumeAudioOnGesture = () => {
-      if (this.mode === 'playing' || this.mode === 'story' || this.mode === 'stage_clear') {
+      if (this.mode === 'title' || this.mode === 'playing' || this.mode === 'story' || this.mode === 'stage_clear') {
         this.audio.unlock();
       }
     };
@@ -327,8 +327,9 @@ class RuckusGame {
 
   showTitleScreen() {
     this._stopIntroVideo();
-    this.audio.stopBGM();
     this.mode = 'title';
+    this.audio.unlock();
+    this.audio.startBGM('stage1');
     this._populateTitleLeaderboard();
     document.querySelectorAll('.arcade-menu .menu-btn').forEach((b) => b.classList.remove('active'));
     document.getElementById('menu-start')?.classList.add('active');
