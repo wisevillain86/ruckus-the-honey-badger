@@ -179,20 +179,38 @@ export class UIRenderer {
       isOD ? `${player.overdriveTimer.toFixed(1)}s` : (rageReady ? '[Q / SHIFT] READY!' : `${Math.floor(player.rage)}%`)
     );
 
-    // Equipped Street Weapon Badge (when carrying Lead Pipe or Steel Bat)
+    // Equipped Street Weapon Slot with actual raster weapon icon + perk + durability pips
     if (player.weapon) {
       ctx.save();
       const wx = gx;
-      const wy = py + 94;
-      ctx.fillStyle = 'rgba(14, 10, 24, 0.88)';
-      ctx.fillRect(wx - 2, wy, 198, 22);
-      ctx.strokeStyle = player.weapon.type === 'steel_bat' ? '#ffd166' : '#72e8ff';
+      const wy = py + 92;
+      const isBat = player.weapon.type === 'steel_bat';
+      const accent = isBat ? '#ffd166' : '#72e8ff';
+      ctx.fillStyle = 'rgba(14, 10, 24, 0.90)';
+      ctx.fillRect(wx - 2, wy, 248, 32);
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
-      ctx.strokeRect(wx - 2, wy, 198, 22);
+      ctx.strokeRect(wx - 2, wy, 248, 32);
+
+      // Raster weapon thumbnail from props_vfx atlas
+      const propsSheet = this.loader.getSheet('props_vfx');
+      if (propsSheet) {
+        propsSheet.drawFrame(ctx, player.weapon.type, wx + 18, wy + 29, { scale: 0.13 });
+      }
+
       ctx.font = '900 13px Impact, "Arial Black", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = player.weapon.type === 'steel_bat' ? '#ffd166' : '#72e8ff';
-      ctx.fillText(`WEAPON: ${player.weapon.name} (${player.weapon.uses}/${player.weapon.maxUses})`, wx + 6, wy + 16);
+      ctx.fillStyle = accent;
+      ctx.fillText(`${player.weapon.name}  •  ${player.weapon.perk || ''}`, wx + 38, wy + 15);
+
+      // Durability pips
+      const maxP = player.weapon.maxUses;
+      const curP = player.weapon.uses;
+      const pipW = Math.floor(196 / maxP) - 2;
+      for (let i = 0; i < maxP; i++) {
+        ctx.fillStyle = i < curP ? accent : 'rgba(255,255,255,0.14)';
+        ctx.fillRect(wx + 38 + i * (pipW + 2), wy + 20, Math.max(4, pipW), 7);
+      }
       ctx.restore();
     }
 
@@ -355,23 +373,125 @@ export class UIRenderer {
     // 10. Pause Overlay
     if (paused) {
       ctx.save();
-      ctx.fillStyle = 'rgba(8, 4, 16, 0.78)';
+      ctx.fillStyle = 'rgba(8, 4, 16, 0.80)';
       ctx.fillRect(0, 0, viewW, viewH);
       ctx.textAlign = 'center';
       ctx.font = '900 62px Impact, "Arial Black", sans-serif';
       ctx.lineWidth = 7;
       ctx.strokeStyle = '#09030e';
-      ctx.strokeText('PAUSED', viewW / 2, viewH * 0.42);
+      ctx.strokeText('PAUSED', viewW / 2, viewH * 0.36);
       ctx.fillStyle = '#ffe566';
-      ctx.fillText('PAUSED', viewW / 2, viewH * 0.42);
+      ctx.fillText('PAUSED', viewW / 2, viewH * 0.36);
+      if (levelInfo.missionGoal) {
+        ctx.font = 'bold 18px "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#ff6685';
+        ctx.fillText(levelInfo.missionGoal, viewW / 2, viewH * 0.44);
+      }
       ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('PRESS ESC, P, OR ENTER TO RESUME', viewW / 2, viewH * 0.51);
+      ctx.fillText('PRESS ESC, P, OR ENTER TO RESUME', viewW / 2, viewH * 0.53);
       ctx.font = '16px "Segoe UI", Arial, sans-serif';
       ctx.fillStyle = '#c8d4e8';
-      ctx.fillText('COMBO: J/Z  •  KICK: K/X  •  DASH: L/C  •  JUMP: Space  •  GUARD: H/Ctrl  •  ZERO FEAR: Q/Shift', viewW / 2, viewH * 0.58);
+      ctx.fillText('COMBO: J/Z  •  KICK: K/X  •  DASH: L/C  •  JUMP: Space  •  GUARD: H/Ctrl  •  ZERO FEAR: Q/Shift', viewW / 2, viewH * 0.60);
       ctx.restore();
     }
+  }
+
+  /** Render comic-book story cutscene screen ("THE GOLDEN HIVE HEIST"). */
+  renderStoryScene(ctx, viewW, viewH, scene) {
+    if (!scene) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 4, 16, 0.88)';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Top crimson chapter banner
+    ctx.fillStyle = '#ff2e55';
+    ctx.fillRect(0, 56, viewW, 4);
+    ctx.fillRect(0, 126, viewW, 4);
+    ctx.fillStyle = 'rgba(20, 10, 32, 0.92)';
+    ctx.fillRect(0, 60, viewW, 66);
+
+    ctx.textAlign = 'center';
+    ctx.font = '900 34px Impact, "Arial Black", sans-serif';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#09030e';
+    ctx.strokeText(scene.chapter, viewW / 2, 105);
+    ctx.fillStyle = '#ffe566';
+    ctx.fillText(scene.chapter, viewW / 2, 105);
+
+    // Main comic dialogue panel
+    const boxX = 110;
+    const boxY = 175;
+    const boxW = viewW - 220;
+    const boxH = 385;
+    ctx.fillStyle = 'rgba(18, 12, 30, 0.95)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    // Illustrated Ruckus portrait on left side of story panel
+    const pImg = this.portraits[scene.portrait] || this.portraits.snarl;
+    const pSize = 230;
+    const px = boxX + 36;
+    const py = boxY + 46;
+    ctx.fillStyle = '#ff2e55';
+    ctx.fillRect(px - 6, py - 6, pSize + 12, pSize + 12);
+    if (pImg) ctx.drawImage(pImg, px, py, pSize, pSize);
+
+    ctx.textAlign = 'center';
+    ctx.font = '900 18px Impact, "Arial Black", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(scene.speaker, px + pSize / 2, py + pSize + 34);
+
+    // Story dialogue paragraphs (word-wrapped cleanly)
+    const tx = px + pSize + 44;
+    const maxW = boxW - (tx - boxX) - 36;
+    let ty = boxY + 66;
+    ctx.textAlign = 'left';
+    ctx.font = '600 20px "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = '#f0f4fc';
+
+    for (const para of scene.lines) {
+      const words = para.split(' ');
+      let line = '';
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxW) {
+          ctx.fillText(line, tx, ty);
+          line = word;
+          ty += 29;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, tx, ty);
+        ty += 42;
+      }
+    }
+
+    // Mission objective pill at bottom of panel
+    ctx.fillStyle = 'rgba(255, 46, 85, 0.20)';
+    ctx.fillRect(tx - 10, boxY + boxH - 64, maxW + 14, 42);
+    ctx.strokeStyle = '#ff2e55';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tx - 10, boxY + boxH - 64, maxW + 14, 42);
+    ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = '#ffe566';
+    ctx.fillText(scene.objective, tx + 4, boxY + boxH - 38);
+
+    // Continue prompt
+    if (Math.floor(performance.now() / 420) % 2 === 0) {
+      ctx.textAlign = 'center';
+      ctx.font = '900 28px Impact, "Arial Black", sans-serif';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#08030c';
+      ctx.strokeText('PRESS ENTER, SPACE, OR CLICK TO CONTINUE ▶', viewW / 2, 636);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('PRESS ENTER, SPACE, OR CLICK TO CONTINUE ▶', viewW / 2, 636);
+    }
+    ctx.restore();
   }
 
   _renderBossWarning(ctx, viewW, viewH, bossIntro) {

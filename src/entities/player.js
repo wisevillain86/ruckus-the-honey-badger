@@ -55,9 +55,31 @@ export class Player {
 
   equipWeapon(type) {
     if (type === 'lead_pipe') {
-      this.weapon = { type, name: 'LEAD PIPE', uses: 10, maxUses: 10, bonusDmg: 12, bonusReach: 34 };
+      this.weapon = {
+        type,
+        prefix: 'pipe',
+        name: 'LEAD PIPE',
+        perk: 'IRON CRACK',
+        uses: 12,
+        maxUses: 12,
+        bonusDmg: 14,
+        bonusReach: 38,
+        bonusKnock: 45,
+        bonusRage: 6,
+      };
     } else if (type === 'steel_bat') {
-      this.weapon = { type, name: 'STEEL BAT', uses: 12, maxUses: 12, bonusDmg: 16, bonusReach: 42 };
+      this.weapon = {
+        type,
+        prefix: 'bat',
+        name: 'STEEL BAT',
+        perk: 'HOME-RUN',
+        uses: 14,
+        maxUses: 14,
+        bonusDmg: 18,
+        bonusReach: 50,
+        bonusKnock: 130,
+        bonusRage: 4,
+      };
     }
   }
 
@@ -182,12 +204,13 @@ export class Player {
       y: this.y,
       depth: spec.depth,
       dmg: Math.round((spec.dmg + wDmg) * mult),
-      knockX: spec.knockX * (this.isOverdrive ? 1.2 : 1.0),
-      launchZ: spec.launchZ || 0,
+      knockX: (spec.knockX + (this.weapon && isMeleePunch ? this.weapon.bonusKnock : 0)) * (this.isOverdrive ? 1.2 : 1.0),
+      launchZ: spec.launchZ || (this.weapon?.type === 'steel_bat' && this.attackType === 'cross' ? 180 : 0),
       heavy: spec.heavy || this.isOverdrive || (this.weapon && isMeleePunch),
-      rage: spec.rage,
+      rage: spec.rage + (this.weapon && isMeleePunch ? this.weapon.bonusRage : 0),
       type: this.attackType,
       usedWeapon: Boolean(this.weapon && isMeleePunch),
+      weaponType: this.weapon?.type || null,
     };
   }
 
@@ -308,7 +331,7 @@ export class Player {
     this.anim.update(dt);
   }
 
-  render(ctx, cameraX, envRenderer, propsSheet = null) {
+  render(ctx, cameraX, envRenderer, weaponSheet = null) {
     const sx = this.x - cameraX;
     envRenderer.renderGroundShadow(ctx, sx, this.y, 46, this.z);
 
@@ -328,67 +351,31 @@ export class Player {
     }
 
     const blinkAlpha = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 24) % 2 === 0 ? 0.55 : 1;
-
-    this.sheet.drawFrame(ctx, this.anim.currentFrameName, sx, this.y - this.z, {
+    const drawOpts = {
       scale: this.scale,
       flipX: this.facing === -1,
       alpha: blinkAlpha,
       flashWhite: this.flashTimer > 0,
       tintColor: this.isOverdrive && this.flashTimer <= 0 ? '#ff2048' : null,
       tintAlpha: 0.16,
-    });
+    };
 
-    // Render equipped street weapon (Lead Pipe / Steel Bat) anchored cleanly in Ruckus's lead fist
-    if (this.weapon && propsSheet && !['kick', 'air_kick', 'guard', 'hurt', 'dash_tackle'].includes(this.anim.state)) {
-      const f = propsSheet.getFrame(this.weapon.type);
-      if (f && propsSheet.image) {
-        const swinging = this.state === 'attack' && ['jab', 'cross', 'uppercut'].includes(this.attackType);
-        const swingProg = swinging ? Math.min(1, this.attackTimer / 0.22) : 0;
+    // Use dedicated baked weapon-wielding sprite atlas when Ruckus carries Steel Bat or Lead Pipe
+    if (this.weapon && weaponSheet) {
+      const pfx = this.weapon.prefix; // 'bat' or 'pipe'
+      let wFrame = null;
+      if (this.state === 'idle') wFrame = `${pfx}_idle`;
+      else if (this.state === 'walk') wFrame = `${pfx}_walk`;
+      else if (this.state === 'attack' && (this.attackType === 'jab' || this.attackType === 'cross')) wFrame = `${pfx}_swing`;
+      else if (this.state === 'attack' && this.attackType === 'uppercut') wFrame = `${pfx}_upper`;
 
-        // Fist hand anchor in Ruckus's local space (right-facing)
-        let handX = 24;
-        let handY = -104;
-        let angle = -0.58; // Rest pose: angled sharply up/back ready to swing
-
-        if (this.state === 'walk') {
-          const stride = Math.sin(performance.now() * 0.014);
-          handX = 22 + stride * 6;
-          handY = -102 + Math.abs(stride) * 4;
-          angle = -0.52 + stride * 0.14;
-        } else if (this.state === 'victory') {
-          handX = 28;
-          handY = -142;
-          angle = -0.35;
-        } else if (swinging) {
-          if (this.attackType === 'uppercut') {
-            handX = 36;
-            handY = -126 - swingProg * 18;
-            angle = -1.15 + swingProg * 0.9;
-          } else {
-            // Crisp horizontal bat/pipe whip forward
-            handX = 42 + Math.sin(swingProg * Math.PI) * 16;
-            handY = -108;
-            angle = -0.9 + swingProg * 2.15;
-          }
-        }
-
-        const scale = 0.36;
-        // Handle grip pixel inside the 256x256 weapon cell (bottom-left grip at x=50, y=210)
-        const gripX = 50 * scale;
-        const gripY = 210 * scale;
-
-        ctx.save();
-        ctx.translate(Math.round(sx), Math.round(this.y - this.z));
-        if (this.facing === -1) ctx.scale(-1, 1);
-        ctx.translate(handX, handY);
-        ctx.rotate(angle);
-        ctx.drawImage(
-          propsSheet.image,
-          f.x, f.y, f.w, f.h,
-          -gripX, -gripY, f.w * scale, f.h * scale
-        );
-        ctx.restore();
+      if (wFrame) {
+        const walkBob = this.state === 'walk' ? Math.abs(Math.sin(performance.now() * 0.015)) * -6 : 0;
+        weaponSheet.drawFrame(ctx, wFrame, sx, this.y - this.z + walkBob, drawOpts);
+        return;
       }
     }
+
+    this.sheet.drawFrame(ctx, this.anim.currentFrameName, sx, this.y - this.z, drawOpts);
   }
 }

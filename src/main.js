@@ -14,6 +14,7 @@ import { Player } from './entities/player.js';
 import { Enemy } from './entities/enemies.js';
 import { StreetProp } from './entities/props.js';
 import { LEVELS } from './levels/level_data.js';
+import { STORY_SCENES } from './levels/story_data.js';
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -33,7 +34,9 @@ class RuckusGame {
     this.input = new InputManager();
     this.leaderboard = new Leaderboard();
 
-    this.mode = 'loading'; // loading | title | playing | paused | stage_clear | victory | gameover
+    this.mode = 'loading'; // loading | title | story | playing | paused | stage_clear | victory | gameover
+    this.activeStory = null;
+    this._afterStoryAction = null;
     this.levelIndex = 0;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -58,9 +61,14 @@ class RuckusGame {
   _bindControls() {
     this.canvas.addEventListener('pointerdown', () => {
       this.audio.unlock();
-      if (this.mode === 'title' || this.mode === 'victory' || this.mode === 'gameover') {
+      if (this.mode === 'title') {
         this._hideScoreModal();
-        this.startNewGame(0);
+        this.startStoryCampaign();
+      } else if (this.mode === 'story') {
+        this._advanceStory();
+      } else if (this.mode === 'victory' || this.mode === 'gameover') {
+        this._hideScoreModal();
+        this.startStoryCampaign();
       }
     });
 
@@ -166,6 +174,7 @@ class RuckusGame {
   async init() {
     await Promise.all([
       this.loader.loadAtlas('ruckus', './assets/sprites/ruckus/ruckus_master.png', './assets/sprites/ruckus/ruckus_master.json'),
+      this.loader.loadAtlas('ruckus_weapons', './assets/sprites/ruckus/ruckus_weapons_master.png', './assets/sprites/ruckus/ruckus_weapons_master.json'),
       this.loader.loadAtlas('enemies', './assets/sprites/enemies/enemies_master.png', './assets/sprites/enemies/enemies_master.json'),
       this.loader.loadAtlas('props_vfx', './assets/sprites/props/props_vfx_master.png', './assets/sprites/props/props_vfx_master.json'),
       this.ui.loadPortraits(),
@@ -176,6 +185,26 @@ class RuckusGame {
     this.mode = 'title';
     this._lastTime = performance.now();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  showStory(sceneKey, onContinue) {
+    this.activeStory = STORY_SCENES[sceneKey] || null;
+    this._afterStoryAction = onContinue;
+    this.mode = 'story';
+  }
+
+  _advanceStory() {
+    const fn = this._afterStoryAction;
+    this.activeStory = null;
+    this._afterStoryAction = null;
+    if (fn) fn();
+  }
+
+  startStoryCampaign() {
+    this.audio.startBGM('stage1');
+    this.showStory('intro', () => {
+      this.startNewGame(0);
+    });
   }
 
   async startNewGame(startLevel = 0) {
@@ -297,7 +326,16 @@ class RuckusGame {
       if (this.input.consume('start')) {
         this.audio.unlock();
         this._hideScoreModal();
-        this.startNewGame(0);
+        this.startStoryCampaign();
+      }
+      this.input.clearPressed();
+      return;
+    }
+
+    if (this.mode === 'story') {
+      if (this.input.consume('start') || this.input.consume('jump') || this.input.consume('punch')) {
+        this.audio.unlock();
+        this._advanceStory();
       }
       this.input.clearPressed();
       return;
@@ -347,15 +385,20 @@ class RuckusGame {
         if (this.levelIndex + 1 < LEVELS.length) {
           this._transitioning = true;
           const nextIdx = this.levelIndex + 1;
+          const storyKey = nextIdx === 1 ? 'stage2_intro' : 'stage3_intro';
           this.setupLevel(nextIdx, false).then(() => {
-            this.mode = 'playing';
             this._transitioning = false;
-            this.audio.startBGM(LEVELS[nextIdx].bgmTheme || 'stage1');
+            this.showStory(storyKey, () => {
+              this.mode = 'playing';
+              this.audio.startBGM(LEVELS[nextIdx].bgmTheme || 'stage1');
+            });
           });
         } else {
-          this.mode = 'victory';
-          this.audio.stopBGM();
-          this._showScoreModalIfEligible();
+          this.showStory('ending', () => {
+            this.mode = 'victory';
+            this.audio.stopBGM();
+            this._showScoreModalIfEligible();
+          });
         }
       }
       return;
@@ -442,7 +485,7 @@ class RuckusGame {
 
     const camX = this.cameraX + this.vfx.camOffsetX;
     const camY = this.vfx.camOffsetY;
-    const propsSheet = this.loader.getSheet('props_vfx');
+    const weaponSheet = this.loader.getSheet('ruckus_weapons');
 
     ctx.save();
     ctx.translate(0, Math.round(camY));
@@ -454,7 +497,7 @@ class RuckusGame {
     const drawList = [];
     for (const p of this.props) drawList.push({ y: p.y, draw: () => p.render(ctx, camX, this.env) });
     for (const e of this.enemies) drawList.push({ y: e.y, draw: () => e.render(ctx, camX, this.env) });
-    if (this.player) drawList.push({ y: this.player.y, draw: () => this.player.render(ctx, camX, this.env, propsSheet) });
+    if (this.player) drawList.push({ y: this.player.y, draw: () => this.player.render(ctx, camX, this.env, weaponSheet) });
     for (const pr of this.projectiles) drawList.push({ y: pr.y + 4, draw: () => pr.render(ctx, camX) });
 
     drawList.sort((a, b) => a.y - b.y);
@@ -493,6 +536,8 @@ class RuckusGame {
         stageClearMode: this.mode === 'stage_clear',
         paused: this.mode === 'paused',
       });
+    } else if (this.mode === 'story') {
+      this.ui.renderStoryScene(ctx, VIEW_W, VIEW_H, this.activeStory);
     } else if (this.mode === 'title' || this.mode === 'victory' || this.mode === 'gameover') {
       this.ui.renderOverlay(ctx, VIEW_W, VIEW_H, this.mode, this.player, this.leaderboard.getTopScores());
     }

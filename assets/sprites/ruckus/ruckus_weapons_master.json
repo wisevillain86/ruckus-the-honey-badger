@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "image": "ruckus_weapons_master.png",
+    "size": {
+      "w": 1280,
+      "h": 640
+    },
+    "cellSize": 320,
+    "frameCount": 8
+  },
+  "frames": {
+    "bat_idle": {
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_walk": {
+      "x": 320,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_swing": {
+      "x": 640,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "bat_upper": {
+      "x": 960,
+      "y": 0,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_idle": {
+      "x": 0,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_walk": {
+      "x": 320,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_swing": {
+      "x": 640,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    },
+    "pipe_upper": {
+      "x": 960,
+      "y": 320,
+      "w": 320,
+      "h": 320,
+      "trimX": 12,
+      "trimY": 12,
+      "trimW": 296,
+      "trimH": 296,
+      "anchorX": 0.5,
+      "anchorY": 0.98125
+    }
+  }
+}
