@@ -34,9 +34,10 @@ class RuckusGame {
     this.input = new InputManager();
     this.leaderboard = new Leaderboard();
 
-    this.mode = 'loading'; // loading | title | story | playing | paused | stage_clear | victory | gameover
+    this.mode = 'loading'; // loading | intro_video | title | story | playing | paused | stage_clear | victory | gameover
     this.activeStory = null;
     this._afterStoryAction = null;
+    this.titleScrollX = 0;
     this.levelIndex = 0;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -119,7 +120,15 @@ class RuckusGame {
       el.addEventListener('pointerleave', up);
     });
 
-    // Stage select buttons
+    // Stage select & Title header buttons
+    const btnTitle = document.getElementById('btn-title');
+    if (btnTitle) {
+      btnTitle.addEventListener('click', () => {
+        this._hideScoreModal();
+        this.showTitleScreen();
+      });
+    }
+
     const stages = [
       ['btn-stage1', 0],
       ['btn-stage2', 1],
@@ -130,11 +139,80 @@ class RuckusGame {
       if (btn) {
         btn.addEventListener('click', () => {
           this.audio.unlock();
+          this._stopIntroVideo();
+          this._hideTitleScreen();
           this._hideScoreModal();
           this.startNewGame(idx);
         });
       }
     }
+
+    // Entry Video Controls
+    const introVideo = document.getElementById('intro-video');
+    const btnIntroSkip = document.getElementById('btn-intro-skip');
+    const btnIntroSound = document.getElementById('btn-intro-sound');
+    const introBar = document.getElementById('intro-progress-bar');
+
+    if (btnIntroSkip) {
+      btnIntroSkip.addEventListener('click', () => {
+        this.audio.unlock();
+        this._stopIntroVideo();
+        this.showTitleScreen();
+      });
+    }
+    if (btnIntroSound && introVideo) {
+      btnIntroSound.addEventListener('click', () => {
+        introVideo.muted = false;
+        introVideo.volume = 0.9;
+        introVideo.play().catch(() => {});
+        btnIntroSound.classList.add('hidden');
+      });
+    }
+    if (introVideo) {
+      introVideo.addEventListener('ended', () => {
+        this._stopIntroVideo();
+        this.showTitleScreen();
+      });
+      introVideo.addEventListener('timeupdate', () => {
+        if (introBar && introVideo.duration > 0) {
+          introBar.style.width = `${Math.min(100, (introVideo.currentTime / introVideo.duration) * 100)}%`;
+        }
+      });
+    }
+
+    // Full Arcade Title Screen Menu Controls
+    const setActiveMenu = (btnId, panelId) => {
+      document.querySelectorAll('.arcade-menu .menu-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById(btnId)?.classList.add('active');
+      document.querySelectorAll('.title-panel').forEach((p) => p.classList.remove('visible'));
+      document.getElementById(panelId)?.classList.add('visible');
+    };
+
+    document.getElementById('menu-start')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this._hideTitleScreen();
+      this.startStoryCampaign();
+    });
+    document.getElementById('menu-stages')?.addEventListener('click', () => setActiveMenu('menu-stages', 'panel-stages'));
+    document.getElementById('menu-intro')?.addEventListener('click', () => {
+      this.audio.stopBGM();
+      this._hideTitleScreen();
+      this.playIntroVideo(false);
+    });
+    document.getElementById('menu-scores')?.addEventListener('click', () => {
+      this._populateTitleLeaderboard();
+      setActiveMenu('menu-scores', 'panel-scores');
+    });
+    document.getElementById('menu-controls')?.addEventListener('click', () => setActiveMenu('menu-controls', 'panel-controls'));
+
+    document.querySelectorAll('[data-start-stage]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const idx = Number(card.getAttribute('data-start-stage')) || 0;
+        this.audio.unlock();
+        this._hideTitleScreen();
+        this.startNewGame(idx);
+      });
+    });
 
     // High-score modal submit
     const form = document.getElementById('score-form');
@@ -182,9 +260,76 @@ class RuckusGame {
     ]);
 
     await this.setupLevel(0, true);
-    this.mode = 'title';
+    this._populateTitleLeaderboard();
+    this.playIntroVideo(true);
     this._lastTime = performance.now();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  _populateTitleLeaderboard() {
+    const list = document.getElementById('title-leaderboard-list');
+    if (!list) return;
+    list.innerHTML = '';
+    this.leaderboard.getTopScores().forEach((entry, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>#${i + 1}  ${entry.initials}  (STG ${entry.stage})</span><span>${String(entry.score).padStart(7, '0')}</span>`;
+      list.appendChild(li);
+    });
+  }
+
+  playIntroVideo(allowMutedFallback = true) {
+    const overlay = document.getElementById('intro-video-overlay');
+    const video = document.getElementById('intro-video');
+    const soundBtn = document.getElementById('btn-intro-sound');
+    const bar = document.getElementById('intro-progress-bar');
+    if (!overlay || !video) {
+      this.showTitleScreen();
+      return;
+    }
+    this.mode = 'intro_video';
+    overlay.classList.add('visible');
+    if (bar) bar.style.width = '0%';
+    video.currentTime = 0;
+    video.muted = false;
+    video.volume = 0.9;
+    soundBtn?.classList.add('hidden');
+
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (allowMutedFallback) {
+          video.muted = true;
+          soundBtn?.classList.remove('hidden');
+          video.play().catch(() => this.showTitleScreen());
+        }
+      });
+    }
+  }
+
+  _stopIntroVideo() {
+    const overlay = document.getElementById('intro-video-overlay');
+    const video = document.getElementById('intro-video');
+    if (video) {
+      video.pause();
+      video.currentTime = 0;
+    }
+    if (overlay) overlay.classList.remove('visible');
+  }
+
+  showTitleScreen() {
+    this._stopIntroVideo();
+    this.audio.stopBGM();
+    this.mode = 'title';
+    this._populateTitleLeaderboard();
+    document.querySelectorAll('.arcade-menu .menu-btn').forEach((b) => b.classList.remove('active'));
+    document.getElementById('menu-start')?.classList.add('active');
+    document.querySelectorAll('.title-panel').forEach((p) => p.classList.remove('visible'));
+    document.getElementById('panel-hero')?.classList.add('visible');
+    document.getElementById('title-screen')?.classList.add('visible');
+  }
+
+  _hideTitleScreen() {
+    document.getElementById('title-screen')?.classList.remove('visible');
   }
 
   showStory(sceneKey, onContinue) {
@@ -321,12 +466,33 @@ class RuckusGame {
     this.input.pollGamepad();
     this.env.update(dt);
 
-    if (this.mode === 'title' || this.mode === 'victory' || this.mode === 'gameover') {
+    if (this.mode === 'intro_video') {
+      if (this.input.consume('start') || this.input.consume('pause')) {
+        this.audio.unlock();
+        this._stopIntroVideo();
+        this.showTitleScreen();
+      }
+      this.input.clearPressed();
+      return;
+    }
+
+    if (this.mode === 'title') {
+      this.titleScrollX += 46 * dt;
+      if (this.input.consume('start')) {
+        this.audio.unlock();
+        this._hideTitleScreen();
+        this.startStoryCampaign();
+      }
+      this.input.clearPressed();
+      return;
+    }
+
+    if (this.mode === 'victory' || this.mode === 'gameover') {
       if (this.player) this.player.anim.update(dt);
       if (this.input.consume('start')) {
         this.audio.unlock();
         this._hideScoreModal();
-        this.startStoryCampaign();
+        this.showTitleScreen();
       }
       this.input.clearPressed();
       return;
@@ -483,7 +649,7 @@ class RuckusGame {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
-    const camX = this.cameraX + this.vfx.camOffsetX;
+    const camX = this.mode === 'title' ? this.titleScrollX : (this.cameraX + this.vfx.camOffsetX);
     const camY = this.vfx.camOffsetY;
     const weaponSheet = this.loader.getSheet('ruckus_weapons');
 
@@ -538,7 +704,7 @@ class RuckusGame {
       });
     } else if (this.mode === 'story') {
       this.ui.renderStoryScene(ctx, VIEW_W, VIEW_H, this.activeStory);
-    } else if (this.mode === 'title' || this.mode === 'victory' || this.mode === 'gameover') {
+    } else if (this.mode === 'victory' || this.mode === 'gameover') {
       this.ui.renderOverlay(ctx, VIEW_W, VIEW_H, this.mode, this.player, this.leaderboard.getTopScores());
     }
   }

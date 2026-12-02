@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RUCKUS THE HONEY BADGER — 3-Stage Arcade Edition</title>
+  <title>RUCKUS THE HONEY BADGER — Arcade Edition</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,9 +12,10 @@
       <div class="brand-badge">WISE² ARCADE</div>
       <h1>RUCKUS THE HONEY BADGER</h1>
       <div class="cabinet-actions">
-        <button id="btn-stage1" type="button">STAGE 1: ALLEY</button>
-        <button id="btn-stage2" type="button">STAGE 2: DOCKS</button>
-        <button id="btn-stage3" type="button">STAGE 3: ROOFTOP</button>
+        <button id="btn-title" type="button">TITLE</button>
+        <button id="btn-stage1" type="button">STAGE 1</button>
+        <button id="btn-stage2" type="button">STAGE 2</button>
+        <button id="btn-stage3" type="button">STAGE 3</button>
         <button id="btn-bgm" type="button">BGM: ON</button>
         <button id="btn-mute" type="button">SFX: ON</button>
         <button id="btn-touch" type="button">TOUCH PAD</button>
@@ -24,7 +25,106 @@
     <main class="screen-frame">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
-      <!-- Mobile / Tablet Virtual Arcade Touch Pad -->
+      <!-- 1. Cinematic Entry Video Overlay (IMG_2422.MOV -> assets/video/intro.mp4) -->
+      <div id="intro-video-overlay" class="intro-video-overlay visible">
+        <video id="intro-video" playsinline preload="auto" poster="./assets/video/intro_poster.jpg">
+          <source src="./assets/video/intro.mp4" type="video/mp4" />
+        </video>
+        <div class="intro-vignette"></div>
+        <div class="intro-hud-top">
+          <span class="intro-tag">WISE² PRESENTS  •  OFFICIAL ENTRY FILM</span>
+          <div class="intro-controls">
+            <button id="btn-intro-sound" type="button" class="intro-btn sound-btn">🔊 ENABLE SOUND</button>
+            <button id="btn-intro-skip" type="button" class="intro-btn skip-btn">SKIP INTRO ▶</button>
+          </div>
+        </div>
+        <div class="intro-progress-track">
+          <div id="intro-progress-bar" class="intro-progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- 2. Full Commercial Arcade Title Screen Overlay -->
+      <div id="title-screen" class="title-screen">
+        <div class="title-backdrop"></div>
+        <div class="title-content">
+          <div class="title-left">
+            <div class="title-eyebrow">WISE² STREET ARCADE ORIGINAL  •  3-STAGE BEAT-'EM-UP</div>
+            <div class="title-logo-wrap">
+              <div class="title-logo-main">RUCKUS</div>
+              <div class="title-logo-sub">THE HONEY BADGER</div>
+              <div class="title-story-ribbon">CHAPTER I–III: THE GOLDEN HIVE HEIST</div>
+            </div>
+
+            <nav class="arcade-menu" aria-label="Main Menu">
+              <button id="menu-start" type="button" class="menu-btn primary active">▶ START STORY CAMPAIGN</button>
+              <button id="menu-stages" type="button" class="menu-btn">⚡ STAGE SELECT</button>
+              <button id="menu-intro" type="button" class="menu-btn">🎬 WATCH ENTRY VIDEO</button>
+              <button id="menu-scores" type="button" class="menu-btn">🏆 HIGH SCORES</button>
+              <button id="menu-controls" type="button" class="menu-btn">🎮 CONTROLS &amp; MOVES</button>
+            </nav>
+
+            <div class="title-footer-hint">PRESS ENTER / CLICK TO START  •  KEYBOARD, GAMEPAD &amp; TOUCH READY</div>
+          </div>
+
+          <div class="title-right">
+            <!-- Hero Character Showcase (Default) -->
+            <div id="panel-hero" class="title-panel visible">
+              <div class="hero-card">
+                <img src="./assets/portraits/overdrive.png" alt="Ruckus Overdrive Portrait" class="hero-portrait-bg" />
+                <img src="./assets/sprites/ruckus/idle_1.png" alt="Ruckus The Honey Badger" class="hero-sprite" />
+                <div class="hero-stats-bar">
+                  <span><strong>HERO:</strong> RUCKUS</span>
+                  <span><strong>SPECIAL:</strong> ZERO FEAR</span>
+                  <span><strong>WEAPONS:</strong> BAT / PIPE</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage Select Panel -->
+            <div id="panel-stages" class="title-panel">
+              <h3>SELECT DISTRICT</h3>
+              <button type="button" class="stage-card" data-start-stage="0">
+                <span class="st-num">STAGE 1</span>
+                <strong>NEON BACKSTREET</strong>
+                <small>8 Waves  •  Boss: Big Lou "Iron Jaw"</small>
+              </button>
+              <button type="button" class="stage-card" data-start-stage="1">
+                <span class="st-num">STAGE 2</span>
+                <strong>CHROME DOCKS</strong>
+                <small>8 Waves  •  Boss: Apex Viper "Chrome Fang"</small>
+              </button>
+              <button type="button" class="stage-card" data-start-stage="2">
+                <span class="st-num">STAGE 3</span>
+                <strong>NEON PENTHOUSE ROOFTOP</strong>
+                <small>8 Waves  •  Double-Boss Tag-Team Finale</small>
+              </button>
+            </div>
+
+            <!-- High Scores Panel -->
+            <div id="panel-scores" class="title-panel">
+              <h3>TOP 5 STREET BRAWLERS</h3>
+              <ol id="title-leaderboard-list" class="leaderboard-list"></ol>
+            </div>
+
+            <!-- Controls & Moves Panel -->
+            <div id="panel-controls" class="title-panel">
+              <h3>FIGHTER MOVE LIST</h3>
+              <ul class="moves-list">
+                <li><span>Move (2.5D Lane)</span><strong>WASD / Arrows / D-Pad</strong></li>
+                <li><span>3-Hit Combo / Weapon Swing</span><strong>J / Z / X-Btn</strong></li>
+                <li><span>Heavy Roundhouse / Air Kick</span><strong>K / X / B-Btn</strong></li>
+                <li><span>Dash Shoulder Tackle</span><strong>L / C / Y-Btn</strong></li>
+                <li><span>Jump</span><strong>Space / A-Btn</strong></li>
+                <li><span>Guard Block</span><strong>H / Ctrl / LB</strong></li>
+                <li class="move-special"><span>ZERO FEAR OVERDRIVE (≥50%)</span><strong>Q / Shift / RB</strong></li>
+                <li><span>Pause Menu</span><strong>Esc / P</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Mobile / Tablet Virtual Arcade Touch Pad -->
       <div id="touch-controls" class="touch-controls" aria-label="Arcade Touch Controls">
         <div class="dpad">
           <button type="button" class="d-btn d-up" data-action="up">▲</button>
@@ -41,7 +141,7 @@
         </div>
       </div>
 
-      <!-- High-Score Arcade Initials Modal -->
+      <!-- 4. High-Score Arcade Initials Modal -->
       <div id="score-modal" class="score-modal">
         <form id="score-form" class="score-card">
           <h2>NEW HIGH SCORE!</h2>
