@@ -12,6 +12,8 @@ export class VFXManager {
     this.lightningArcs = [];
     this.afterimages = [];
     this.bulletTimeActive = false;
+    this.speechBubble = null; // Active comic-book speech bubble following Ruckus
+    this._bubbleCooldown = 0;
 
     // Hit-stop freeze timer (seconds)
     this.hitStopTimer = 0;
@@ -170,6 +172,23 @@ export class VFXManager {
     });
   }
 
+  /** Show a stylized 90s comic-book speech bubble anchored above Ruckus. */
+  spawnSpeechBubble(target, text, opts = {}) {
+    if (!target || !text) return;
+    const force = Boolean(opts.force);
+    if (!force && this._bubbleCooldown > 0) return;
+    const duration = opts.duration ?? (opts.shout ? 2.1 : 2.3);
+    this.speechBubble = {
+      target,
+      text: String(text).toUpperCase(),
+      shout: Boolean(opts.shout),
+      life: duration,
+      maxLife: duration,
+      age: 0,
+    };
+    this._bubbleCooldown = opts.cooldown ?? 2.6;
+  }
+
   /** Returns true if simulation should freeze for hit-stop this tick. */
   stepHitStop(dt) {
     // Camera spring always updates smoothly even during brief hit-stop
@@ -221,6 +240,13 @@ export class VFXManager {
     for (let i = this.afterimages.length - 1; i >= 0; i--) {
       this.afterimages[i].life -= dt;
       if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
+    }
+
+    if (this._bubbleCooldown > 0) this._bubbleCooldown = Math.max(0, this._bubbleCooldown - dt);
+    if (this.speechBubble) {
+      this.speechBubble.age += dt;
+      this.speechBubble.life -= dt;
+      if (this.speechBubble.life <= 0) this.speechBubble = null;
     }
   }
 
@@ -306,6 +332,121 @@ export class VFXManager {
       ctx.fillText(pop.text, pop.x - cameraX, pop.y);
       ctx.restore();
     }
+
+    // Comic-Book Speech Bubble floating above Ruckus
+    if (this.speechBubble) {
+      this._renderSpeechBubble(ctx, cameraX, this.speechBubble);
+    }
+  }
+
+  _renderSpeechBubble(ctx, cameraX, b) {
+    const t = b.target;
+    const rawX = t.x - cameraX + (t.facing >= 0 ? 22 : -22);
+    const anchorY = t.y - (t.z || 0) - 188;
+
+    // Bouncy comic pop-in + clean fade-out
+    const popScale = b.age < 0.14 ? 0.55 + (b.age / 0.14) * 0.55 : (b.age < 0.22 ? 1.1 - ((b.age - 0.14) / 0.08) * 0.1 : 1.0);
+    const alpha = Math.min(1, b.life / 0.28);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = b.shout ? '900 18px "Comic Sans MS", Impact, "Arial Black", sans-serif' : '900 15px "Comic Sans MS", "Trebuchet MS", Arial, sans-serif';
+    const textW = ctx.measureText(b.text).width;
+    const padX = b.shout ? 22 : 16;
+    const boxW = Math.max(116, Math.min(340, textW + padX * 2));
+    const boxH = b.shout ? 44 : 38;
+
+    // Keep speech bubble safely inside 1280px viewport
+    const cx = Math.max(boxW / 2 + 16, Math.min(1280 - boxW / 2 - 16, rawX));
+    const cy = Math.max(96, anchorY);
+
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(popScale, popScale);
+    if (b.shout) ctx.rotate(-0.035);
+
+    const hw = boxW / 2;
+    const hh = boxH / 2;
+
+    if (b.shout) {
+      // Spiky crimson-gold comic shout starburst bubble
+      const spikes = 16;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const ang = (i / (spikes * 2)) * Math.PI * 2;
+        const rx = i % 2 === 0 ? hw + 13 : hw - 3;
+        const ry = i % 2 === 0 ? hh + 12 : hh - 2;
+        const px = Math.cos(ang) * rx;
+        const py = Math.sin(ang) * ry;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      // Hard comic drop shadow
+      ctx.fillStyle = '#0c0512';
+      ctx.save();
+      ctx.translate(4, 4);
+      ctx.fill();
+      ctx.restore();
+
+      const grad = ctx.createLinearGradient(0, -hh, 0, hh);
+      grad.addColorStop(0, '#fff176');
+      grad.addColorStop(1, '#ff5252');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#100614';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#100614';
+      ctx.strokeText(b.text, 0, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(b.text, 0, 1);
+    } else {
+      // Classic 90s rounded comic speech bubble with ink outline, hard shadow & pointed tail
+      const r = 14;
+      const tailDir = t.facing >= 0 ? -1 : 1;
+
+      const drawPath = (ox, oy) => {
+        ctx.beginPath();
+        ctx.moveTo(-hw + r + ox, -hh + oy);
+        ctx.lineTo(hw - r + ox, -hh + oy);
+        ctx.quadraticCurveTo(hw + ox, -hh + oy, hw + ox, -hh + r + oy);
+        ctx.lineTo(hw + ox, hh - r + oy);
+        ctx.quadraticCurveTo(hw + ox, hh + oy, hw - r + ox, hh + oy);
+        // Pointed comic tail pointing toward Ruckus's head
+        ctx.lineTo(tailDir * 6 + 10 + ox, hh + oy);
+        ctx.lineTo(tailDir * 18 + ox, hh + 16 + oy);
+        ctx.lineTo(tailDir * 6 - 6 + ox, hh + oy);
+        ctx.lineTo(-hw + r + ox, hh + oy);
+        ctx.quadraticCurveTo(-hw + ox, hh + oy, -hw + ox, hh - r + oy);
+        ctx.lineTo(-hw + ox, -hh + r + oy);
+        ctx.quadraticCurveTo(-hw + ox, -hh + oy, -hw + r + ox, -hh + oy);
+        ctx.closePath();
+      };
+
+      // Hard ink offset shadow
+      drawPath(4, 4);
+      ctx.fillStyle = 'rgba(10, 4, 18, 0.88)';
+      ctx.fill();
+
+      // Warm comic paper cream-white fill
+      drawPath(0, 0);
+      ctx.fillStyle = '#fffdf2';
+      ctx.fill();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = '#120818';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#120818';
+      ctx.fillText(b.text, 0, 1);
+    }
+
+    ctx.restore();
   }
 
   /** Apply post-process RGB chromatic aberration flash on Zero Fear activation. */

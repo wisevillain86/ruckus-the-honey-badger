@@ -2,6 +2,8 @@
  * RUCKUS THE HONEY BADGER — Interactive Street Props, Weapon Pickups & Animated Hydrant Geysers
  */
 
+import { pickQuip } from '../core/quips.js';
+
 const PICKUP_TYPES = new Set(['honey_jar', 'lead_pipe', 'steel_bat']);
 
 export class StreetProp {
@@ -70,14 +72,17 @@ export class StreetProp {
           player.addRage(18);
           vfx.spawnShockwave(this.x, this.y - 24, 0.55);
           vfx.spawnDamageNumber(this.x, this.y - 110, '+34 HP', '#ffda47', true);
+          vfx.spawnSpeechBubble(player, pickQuip('honey_pickup'), { force: true });
         } else if (this.type === 'lead_pipe') {
           player.equipWeapon('lead_pipe');
           vfx.spawnShockwave(this.x, this.y - 24, 0.62);
           vfx.spawnDamageNumber(this.x, this.y - 115, 'LEAD PIPE!', '#8be9fd', true);
+          vfx.spawnSpeechBubble(player, pickQuip('pipe_pickup'), { force: true });
         } else if (this.type === 'steel_bat') {
           player.equipWeapon('steel_bat');
           vfx.spawnShockwave(this.x, this.y - 24, 0.68);
           vfx.spawnDamageNumber(this.x, this.y - 115, 'STEEL BAT!', '#ffd166', true);
+          vfx.spawnSpeechBubble(player, pickQuip('bat_pickup'), { force: true });
         }
         audio?.playPickup();
       }

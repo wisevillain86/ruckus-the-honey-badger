@@ -2,6 +2,7 @@
  * RUCKUS THE HONEY BADGER — Player Entity (18-State Raster Atlas Fighter)
  */
 import { Animator } from '../render/atlas_loader.js';
+import { pickQuip } from '../core/quips.js';
 
 export const LANE_MIN_Y = 455;
 export const LANE_MAX_Y = 668;
@@ -159,6 +160,7 @@ export class Player {
       const callouts = ['SAVAGE!', 'SMASH!', 'RUCKUS!', 'BRUTAL!'];
       const tag = callouts[(Math.floor(this.comboCount / 5) - 1) % callouts.length];
       vfx.spawnDamageNumber(this.x, this.y - this.z - 175, `${this.comboCount} HIT ${tag}`, '#ff4d6d', true);
+      vfx.spawnSpeechBubble(this, pickQuip('combo'), { shout: this.comboCount >= 10 });
     }
   }
 
@@ -190,6 +192,7 @@ export class Player {
       vfx.triggerCameraImpulse(this.x < fromX ? -1 : 1, 0.2, 12);
       vfx.spawnImpact(this.x, this.y - this.z - 90, false);
       vfx.spawnDamageNumber(this.x, this.y - this.z - 140, `-${finalDmg}`, '#ff3b5c', false);
+      if (Math.random() < 0.48) vfx.spawnSpeechBubble(this, pickQuip('hurt'));
       audio?.playHurt();
     } else {
       this.vx = (this.x < fromX ? -1 : 1) * 90;
@@ -219,6 +222,7 @@ export class Player {
       vfx?.triggerZeroFearFlash();
       vfx?.spawnShockwave(this.x, this.y - 70, 1.35);
       vfx?.spawnDamageNumber(this.x, this.y - 175, 'ZERO FEAR!', '#ff2e55', true);
+      vfx?.spawnSpeechBubble(this, pickQuip('overdrive'), { shout: true, force: true });
       audio?.playZeroFear();
     } else {
       audio?.playSwing(spec.heavy);

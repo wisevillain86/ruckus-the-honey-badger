@@ -16,6 +16,7 @@ import { StreetProp } from './entities/props.js';
 import { LEVELS } from './levels/level_data.js';
 import { STORY_SCENES } from './levels/story_data.js';
 import { rollPerkDraft, PERK_RARITIES } from './core/perks.js';
+import { pickQuip, pickComicImpactWord } from './core/quips.js';
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -515,6 +516,7 @@ class RuckusGame {
     this.bossIntro = null;
     this.rerollsLeft = 1;
     this._hidePerkDraft();
+    this.vfx.spawnSpeechBubble(this.player, pickQuip('stage_start'), { force: true, duration: 2.8 });
   }
 
   _openPerkDraft() {
@@ -565,6 +567,7 @@ class RuckusGame {
     this.mode = 'playing';
     this.vfx.spawnShockwave(this.player.x, this.player.y - 60, 1.15);
     this.vfx.spawnDamageNumber(this.player.x, this.player.y - 165, `${perk.icon} ${perk.name}!`, '#ffe566', true);
+    this.vfx.spawnSpeechBubble(this.player, pickQuip('perk_pick'), { force: true });
     this.audio.playZeroFear();
   }
 
@@ -591,6 +594,7 @@ class RuckusGame {
         bossKey: wave.bossKey || 'big_lou',
       };
       this.vfx.triggerCameraImpulse(0, -1, 16);
+      this.vfx.spawnSpeechBubble(this.player, pickQuip('boss'), { shout: true, force: true, duration: 2.8 });
       this.audio.playBossWarning();
       this.audio.startBGM('boss');
     }
@@ -618,6 +622,11 @@ class RuckusGame {
           this.player.addRage(box.rage);
           if (box.isCrit) {
             this.vfx.spawnDamageNumber(e.x, e.y - 155, 'CRIT!', '#ffe566', true);
+          } else if (box.heavy || box.usedWeapon) {
+            const comicWord = pickComicImpactWord(box.weaponType, box.heavy);
+            if (comicWord && Math.random() < 0.55) {
+              this.vfx.spawnDamageNumber(e.x + knockDir * 16, e.y - 148, comicWord, box.usedWeapon ? '#72e8ff' : '#ffe566', true);
+            }
           }
           if (box.usedWeapon) {
             hitSomethingWithWeapon = true;
@@ -679,7 +688,11 @@ class RuckusGame {
       if (prop.isPickup || prop.smashed || this.player.hitTargets.has(prop)) continue;
       if (prop.x >= box.x0 - 24 && prop.x <= box.x1 + 24 && Math.abs(prop.y - box.y) <= box.depth + 10) {
         this.player.hitTargets.add(prop);
+        const wasHydrant = prop.type === 'hydrant' && !prop.smashed;
         prop.takeHit(box.dmg, this.vfx, this.audio, spawnPickup);
+        if (wasHydrant && prop.smashed) {
+          this.vfx.spawnSpeechBubble(this.player, pickQuip('hydrant_smash'), { force: true });
+        }
         if (box.usedWeapon) hitSomethingWithWeapon = true;
       }
     }
@@ -898,8 +911,11 @@ class RuckusGame {
         this.mode = 'stage_clear';
         this.stageClearTimer = 2.4;
         this.vfx.spawnDamageNumber(this.player.x, this.player.y - 165, 'STAGE CLEAR!', '#ffe566', true);
+        this.vfx.spawnSpeechBubble(this.player, pickQuip('wave_clear'), { shout: true, force: true });
       } else if (this.waveIndex === 1 || this.waveIndex === 3 || this.waveIndex === 5 || this.waveIndex === 7) {
         this._openPerkDraft();
+      } else {
+        this.vfx.spawnSpeechBubble(this.player, pickQuip('wave_clear'), { force: true });
       }
     }
 
