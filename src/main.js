@@ -207,6 +207,13 @@ class RuckusGame {
       });
     }
     if (introVideo) {
+      introVideo.addEventListener('pointerdown', () => {
+        if (this.mode !== 'intro_video') return;
+        introVideo.muted = false;
+        introVideo.volume = 0.92;
+        btnIntroSound?.classList.add('hidden');
+        if (introVideo.paused) introVideo.play().catch(() => {});
+      });
       introVideo.addEventListener('ended', () => {
         this._finishVideoOverlay();
       });
@@ -363,6 +370,10 @@ class RuckusGame {
     const subTitle = document.getElementById('intro-subtitle-title');
     const subText = document.getElementById('intro-subtitle-text');
 
+    // Cancel any previous pending playback token so rapid switches never race
+    this._videoPlayToken = (this._videoPlayToken || 0) + 1;
+    const token = this._videoPlayToken;
+
     this._onVideoDone = opts.onDone || (() => this.showTitleScreen());
     if (!overlay || !video) {
       this._finishVideoOverlay();
@@ -384,31 +395,47 @@ class RuckusGame {
       subBar.classList.add('hidden');
     }
 
+    // Only show intro_poster.jpg for intro.mp4 (never freeze old poster over other cutscenes)
+    video.poster = src.includes('intro.mp4') ? './assets/video/intro_poster.jpg' : '';
+    video.pause();
+    soundBtn?.classList.add('hidden');
+
+    const startPlayback = () => {
+      if (token !== this._videoPlayToken || this.mode !== 'intro_video') return;
+      try {
+        video.currentTime = 0;
+      } catch {
+        // ignore if not seekable yet
+      }
+      video.muted = false;
+      video.volume = 0.92;
+      const p = video.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (token !== this._videoPlayToken || this.mode !== 'intro_video') return;
+          if (opts.allowMutedFallback !== false) {
+            video.muted = true;
+            soundBtn?.classList.remove('hidden');
+            video.play().catch(() => {});
+          }
+        });
+      }
+    };
+
     if (video.getAttribute('data-current-src') !== src) {
       video.setAttribute('data-current-src', src);
       video.src = src;
       video.load();
-    }
-    video.currentTime = 0;
-    video.muted = false;
-    video.volume = 0.92;
-    soundBtn?.classList.add('hidden');
-
-    const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        if (opts.allowMutedFallback !== false) {
-          video.muted = true;
-          soundBtn?.classList.remove('hidden');
-          video.play().catch(() => this._finishVideoOverlay());
-        } else {
-          this._finishVideoOverlay();
-        }
-      });
+      video.addEventListener('canplay', startPlayback, { once: true });
+    } else if (video.readyState >= 2) {
+      startPlayback();
+    } else {
+      video.addEventListener('canplay', startPlayback, { once: true });
     }
   }
 
   _finishVideoOverlay() {
+    this._videoPlayToken = (this._videoPlayToken || 0) + 1;
     this._stopIntroVideo();
     const cb = this._onVideoDone;
     this._onVideoDone = null;
@@ -420,7 +447,7 @@ class RuckusGame {
     const video = document.getElementById('intro-video');
     if (video) {
       video.pause();
-      video.currentTime = 0;
+      try { video.currentTime = 0; } catch {}
     }
     if (overlay) overlay.classList.remove('visible');
   }
