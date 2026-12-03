@@ -16,6 +16,7 @@ export const STORY_SCENES = {
   },
   stage2_intro: {
     chapter: 'CHAPTER 2 — TRACKING THE HIVE TO CHROME DOCKS',
+    video: './assets/video/cutscene_stage2.mp4',
     portrait: 'smirk',
     speaker: 'RUCKUS THE HONEY BADGER',
     objective: 'OBJECTIVE: Storm 8 piers of Chrome Docks & cut off Apex Viper before the cargo ships.',
@@ -27,6 +28,7 @@ export const STORY_SCENES = {
   },
   stage3_intro: {
     chapter: 'FINAL CHAPTER — SHOWDOWN ON THE NEON PENTHOUSE',
+    video: './assets/video/cutscene_stage3.mp4',
     portrait: 'overdrive',
     speaker: 'RUCKUS THE HONEY BADGER',
     objective: 'OBJECTIVE: Fight across the Penthouse Helipad & defeat Iron Jaw + Chrome Fang!',
@@ -38,6 +40,7 @@ export const STORY_SCENES = {
   },
   ending: {
     chapter: 'EPILOGUE — THE GOLDEN HIVE RETURNS',
+    video: './assets/video/cutscene_ending.mp4',
     portrait: 'overdrive',
     speaker: 'RUCKUS THE HONEY BADGER',
     objective: 'MISSION COMPLETE — THE IRON SYNDICATE HAS FALLEN!',

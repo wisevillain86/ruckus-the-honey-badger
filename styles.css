@@ -202,6 +202,35 @@ html, body {
   transition: width 0.15s linear;
 }
 
+.intro-subtitle-bar {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 22px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: rgba(10, 5, 18, 0.82);
+  border-left: 4px solid #ffe566;
+  pointer-events: none;
+}
+
+.intro-subtitle-bar.hidden {
+  display: none;
+}
+
+.intro-sub-title {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 16px;
+  letter-spacing: 1.6px;
+  color: #ffe566;
+}
+
+.intro-sub-text {
+  font-size: 14px;
+  color: #f0f4fc;
+  margin-top: 3px;
+}
+
 /* 2. Full Commercial Arcade Title Screen */
 .title-screen {
   display: none;

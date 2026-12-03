@@ -32,11 +32,15 @@
         </video>
         <div class="intro-vignette"></div>
         <div class="intro-hud-top">
-          <span class="intro-tag">WISE² PRESENTS  •  OFFICIAL ENTRY FILM</span>
+          <span id="intro-tag" class="intro-tag">WISE² PRESENTS  •  OFFICIAL ENTRY FILM</span>
           <div class="intro-controls">
             <button id="btn-intro-sound" type="button" class="intro-btn sound-btn">🔊 ENABLE SOUND</button>
-            <button id="btn-intro-skip" type="button" class="intro-btn skip-btn">SKIP INTRO ▶</button>
+            <button id="btn-intro-skip" type="button" class="intro-btn skip-btn">SKIP ▶</button>
           </div>
+        </div>
+        <div id="intro-subtitle-bar" class="intro-subtitle-bar hidden">
+          <div id="intro-subtitle-title" class="intro-sub-title"></div>
+          <div id="intro-subtitle-text" class="intro-sub-text"></div>
         </div>
         <div class="intro-progress-track">
           <div id="intro-progress-bar" class="intro-progress-bar"></div>
@@ -58,7 +62,7 @@
             <nav class="arcade-menu" aria-label="Main Menu">
               <button id="menu-start" type="button" class="menu-btn primary active">▶ START STORY CAMPAIGN</button>
               <button id="menu-stages" type="button" class="menu-btn">⚡ STAGE SELECT</button>
-              <button id="menu-intro" type="button" class="menu-btn">🎬 WATCH ENTRY VIDEO</button>
+              <button id="menu-intro" type="button" class="menu-btn">🎬 STORY CUTSCENES</button>
               <button id="menu-scores" type="button" class="menu-btn">🏆 HIGH SCORES</button>
               <button id="menu-controls" type="button" class="menu-btn">🎮 CONTROLS &amp; MOVES</button>
             </nav>
@@ -97,6 +101,31 @@
                 <span class="st-num">STAGE 3</span>
                 <strong>NEON PENTHOUSE ROOFTOP</strong>
                 <small>8 Waves  •  Double-Boss Tag-Team Finale</small>
+              </button>
+            </div>
+
+            <!-- Story Cutscenes Cinema Panel -->
+            <div id="panel-cinema" class="title-panel">
+              <h3>CINEMATIC STORY CUTSCENES</h3>
+              <button type="button" class="stage-card" data-play-video="./assets/video/intro.mp4" data-video-title="WISE² PRESENTS • OFFICIAL ENTRY FILM" data-video-sub="Ruckus steps into the rain-soaked Southside alleys.">
+                <span class="st-num">PROLOGUE FILM</span>
+                <strong>OFFICIAL ENTRY VIDEO</strong>
+                <small>Full 3D CGI opening cinema</small>
+              </button>
+              <button type="button" class="stage-card" data-play-video="./assets/video/cutscene_stage2.mp4" data-video-title="CHAPTER 2 • CHROME DOCKS" data-video-sub="Big Lou cracked — Ruckus heads to Pier 09 with his Steel Bat.">
+                <span class="st-num">STAGE 1 → 2 CUTSCENE</span>
+                <strong>MARCH TO CHROME DOCKS</strong>
+                <small>3D CGI transition into Pier 09</small>
+              </button>
+              <button type="button" class="stage-card" data-play-video="./assets/video/cutscene_stage3.mp4" data-video-title="FINAL CHAPTER • NEON PENTHOUSE" data-video-sub="Apex Viper escapes by chopper — Ruckus activates Zero Fear.">
+                <span class="st-num">STAGE 2 → 3 CUTSCENE</span>
+                <strong>SYNDICATE CHOPPER CHASE</strong>
+                <small>3D CGI transition to the Rooftop Finale</small>
+              </button>
+              <button type="button" class="stage-card" data-play-video="./assets/video/cutscene_ending.mp4" data-video-title="EPILOGUE • THE GOLDEN HIVE RETURNS" data-video-sub="Ruckus reclaims the Golden Hive Core atop the Neon Penthouse!">
+                <span class="st-num">GRAND FINALE</span>
+                <strong>VICTORY ENDING CINEMA</strong>
+                <small>3D CGI championship finale</small>
               </button>
             </div>
 

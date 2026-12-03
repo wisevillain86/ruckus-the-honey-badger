@@ -168,8 +168,7 @@ class RuckusGame {
     if (btnIntroSkip) {
       btnIntroSkip.addEventListener('click', () => {
         this.audio.unlock();
-        this._stopIntroVideo();
-        this.showTitleScreen();
+        this._finishVideoOverlay();
       });
     }
     if (btnIntroSound && introVideo) {
@@ -182,8 +181,10 @@ class RuckusGame {
     }
     if (introVideo) {
       introVideo.addEventListener('ended', () => {
-        this._stopIntroVideo();
-        this.showTitleScreen();
+        this._finishVideoOverlay();
+      });
+      introVideo.addEventListener('error', () => {
+        this._finishVideoOverlay();
       });
       introVideo.addEventListener('timeupdate', () => {
         if (introBar && introVideo.duration > 0) {
@@ -206,16 +207,29 @@ class RuckusGame {
       this.startStoryCampaign();
     });
     document.getElementById('menu-stages')?.addEventListener('click', () => setActiveMenu('menu-stages', 'panel-stages'));
-    document.getElementById('menu-intro')?.addEventListener('click', () => {
-      this.audio.stopBGM();
-      this._hideTitleScreen();
-      this.playIntroVideo(false);
-    });
+    document.getElementById('menu-intro')?.addEventListener('click', () => setActiveMenu('menu-intro', 'panel-cinema'));
     document.getElementById('menu-scores')?.addEventListener('click', () => {
       this._populateTitleLeaderboard();
       setActiveMenu('menu-scores', 'panel-scores');
     });
     document.getElementById('menu-controls')?.addEventListener('click', () => setActiveMenu('menu-controls', 'panel-controls'));
+
+    document.querySelectorAll('[data-play-video]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const src = btn.getAttribute('data-play-video');
+        const title = btn.getAttribute('data-video-title') || 'WISE² CINEMA';
+        const sub = btn.getAttribute('data-video-sub') || '';
+        this.audio.stopBGM();
+        this._hideTitleScreen();
+        this.playCutsceneVideo(src, {
+          tag: title,
+          subtitleTitle: title,
+          subtitleText: sub,
+          allowMutedFallback: false,
+          onDone: () => this.showTitleScreen(),
+        });
+      });
+    });
 
     document.querySelectorAll('[data-start-stage]').forEach((card) => {
       card.addEventListener('click', () => {
@@ -305,32 +319,73 @@ class RuckusGame {
   }
 
   playIntroVideo(allowMutedFallback = true) {
+    this.playCutsceneVideo('./assets/video/intro.mp4', {
+      tag: 'WISE² PRESENTS  •  OFFICIAL ENTRY FILM',
+      allowMutedFallback,
+      onDone: () => this.showTitleScreen(),
+    });
+  }
+
+  playCutsceneVideo(src, opts = {}) {
     const overlay = document.getElementById('intro-video-overlay');
     const video = document.getElementById('intro-video');
     const soundBtn = document.getElementById('btn-intro-sound');
     const bar = document.getElementById('intro-progress-bar');
+    const tagEl = document.getElementById('intro-tag');
+    const subBar = document.getElementById('intro-subtitle-bar');
+    const subTitle = document.getElementById('intro-subtitle-title');
+    const subText = document.getElementById('intro-subtitle-text');
+
+    this._onVideoDone = opts.onDone || (() => this.showTitleScreen());
     if (!overlay || !video) {
-      this.showTitleScreen();
+      this._finishVideoOverlay();
       return;
     }
+
+    // Pause BGM cleanly while the CGI cutscene's own cinematic audio plays
+    this.audio.bgmAudio.pause();
     this.mode = 'intro_video';
     overlay.classList.add('visible');
+    if (tagEl) tagEl.textContent = opts.tag || 'WISE² CINEMA';
     if (bar) bar.style.width = '0%';
+
+    if (subBar && opts.subtitleTitle) {
+      subBar.classList.remove('hidden');
+      if (subTitle) subTitle.textContent = opts.subtitleTitle;
+      if (subText) subText.textContent = opts.subtitleText || '';
+    } else if (subBar) {
+      subBar.classList.add('hidden');
+    }
+
+    if (video.getAttribute('data-current-src') !== src) {
+      video.setAttribute('data-current-src', src);
+      video.src = src;
+      video.load();
+    }
     video.currentTime = 0;
     video.muted = false;
-    video.volume = 0.9;
+    video.volume = 0.92;
     soundBtn?.classList.add('hidden');
 
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
-        if (allowMutedFallback) {
+        if (opts.allowMutedFallback !== false) {
           video.muted = true;
           soundBtn?.classList.remove('hidden');
-          video.play().catch(() => this.showTitleScreen());
+          video.play().catch(() => this._finishVideoOverlay());
+        } else {
+          this._finishVideoOverlay();
         }
       });
     }
+  }
+
+  _finishVideoOverlay() {
+    this._stopIntroVideo();
+    const cb = this._onVideoDone;
+    this._onVideoDone = null;
+    if (cb) cb();
   }
 
   _stopIntroVideo() {
@@ -361,7 +416,20 @@ class RuckusGame {
   }
 
   showStory(sceneKey, onContinue) {
-    this.activeStory = STORY_SCENES[sceneKey] || null;
+    const scene = STORY_SCENES[sceneKey] || null;
+    if (scene && scene.video) {
+      this.playCutsceneVideo(scene.video, {
+        tag: `WISE² STORY CINEMA  •  ${scene.chapter}`,
+        subtitleTitle: scene.chapter,
+        subtitleText: scene.objective,
+        allowMutedFallback: true,
+        onDone: () => {
+          if (onContinue) onContinue();
+        },
+      });
+      return;
+    }
+    this.activeStory = scene;
     this._afterStoryAction = onContinue;
     this.mode = 'story';
   }
@@ -603,8 +671,7 @@ class RuckusGame {
     if (this.mode === 'intro_video') {
       if (this.input.consume('start') || this.input.consume('pause')) {
         this.audio.unlock();
-        this._stopIntroVideo();
-        this.showTitleScreen();
+        this._finishVideoOverlay();
       }
       this.input.clearPressed();
       return;
