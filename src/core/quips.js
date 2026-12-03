@@ -6,15 +6,15 @@
 const QUIP_BANKS = {
   stage_start: [
     'Honey badger don\'t knock!',
-    'Time to bring the ruckus!',
+    'I hate snakes—let\'s roll!',
     'Who jacked the Golden Hive?!',
-    'Black hoodie on—bad day for y\'all!',
+    'Snakes on my block? Not today!',
   ],
   bat_pickup: [
     'Batter up, bozos!',
     'Home run derby starts NOW!',
     'Aluminum therapy!',
-    'Say hello to my slugger!',
+    'Snake-whacking season!',
   ],
   pipe_pickup: [
     'Plumber\'s here to clear the drain!',
@@ -36,13 +36,13 @@ const QUIP_BANKS = {
     'R-U-C-K-U-S! Spell it!',
     'Too fast for ya!',
     'Zero fear, 100% problem!',
-    'Catch these paws!',
+    'Tell that snake I\'m coming!',
   ],
   overdrive: [
     'BRING THE RUCKUS!!',
     'ZERO FEAR MODE!!',
     'BADGER TIME!!',
-    'NOBODY\'S SAFE!!',
+    'I HATE SNAKES!!',
   ],
   hurt: [
     'Hey! Watch the hoodie!!',
@@ -52,9 +52,9 @@ const QUIP_BANKS = {
   ],
   boss: [
     'Big jaw, tiny brain!',
-    'Nice fangs—let\'s test \'em!',
-    'You\'re in MY lane now!',
-    'Syndicate\'s finest? Cute!',
+    'I HATE SNAKES!!',
+    'Cobra venom? Tastes like soda!',
+    'Time to tie this snake in a pretzel!',
   ],
   wave_clear: [
     'Swept clean! Next block!',

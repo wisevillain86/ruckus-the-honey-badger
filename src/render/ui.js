@@ -442,99 +442,177 @@ export class UIRenderer {
     }
   }
 
-  /** Render comic-book story cutscene screen ("THE GOLDEN HIVE HEIST"). */
-  renderStoryScene(ctx, viewW, viewH, scene) {
+  /** Render interactive 2-sided comic-book dialogue panel ("THE GOLDEN HIVE HEIST"). */
+  renderStoryScene(ctx, viewW, viewH, scene, beatIndex = 0) {
     if (!scene) return;
+    const beats = scene.beats || [];
+    const beat = beats[Math.min(beatIndex, Math.max(0, beats.length - 1))];
+    if (!beat) return;
+
+    const isLeft = beat.side !== 'right';
     ctx.save();
     ctx.fillStyle = 'rgba(8, 4, 16, 0.88)';
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Top crimson chapter banner
+    // Top crimson comic chapter banner
     ctx.fillStyle = '#ff2e55';
-    ctx.fillRect(0, 56, viewW, 4);
-    ctx.fillRect(0, 126, viewW, 4);
-    ctx.fillStyle = 'rgba(20, 10, 32, 0.92)';
-    ctx.fillRect(0, 60, viewW, 66);
+    ctx.fillRect(0, 46, viewW, 4);
+    ctx.fillRect(0, 112, viewW, 4);
+    ctx.fillStyle = 'rgba(20, 10, 32, 0.94)';
+    ctx.fillRect(0, 50, viewW, 62);
 
     ctx.textAlign = 'center';
-    ctx.font = '900 34px Impact, "Arial Black", sans-serif';
+    ctx.font = '900 32px Impact, "Arial Black", sans-serif';
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#09030e';
-    ctx.strokeText(scene.chapter, viewW / 2, 105);
+    ctx.strokeText(scene.chapter, viewW / 2, 92);
     ctx.fillStyle = '#ffe566';
-    ctx.fillText(scene.chapter, viewW / 2, 105);
+    ctx.fillText(scene.chapter, viewW / 2, 92);
 
-    // Main comic dialogue panel
-    const boxX = 110;
-    const boxY = 175;
-    const boxW = viewW - 220;
-    const boxH = 385;
-    ctx.fillStyle = 'rgba(18, 12, 30, 0.95)';
+    // Main comic confrontation panel
+    const boxX = 72;
+    const boxY = 148;
+    const boxW = viewW - 144;
+    const boxH = 420;
+
+    // Comic panel background with halftone border feel
+    ctx.fillStyle = 'rgba(18, 11, 30, 0.96)';
     ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.strokeStyle = '#ffd166';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-    // Illustrated Ruckus portrait on left side of story panel
-    const pImg = this.portraits[scene.portrait] || this.portraits.snarl;
-    const pSize = 230;
-    const px = boxX + 36;
-    const py = boxY + 46;
-    ctx.fillStyle = '#ff2e55';
-    ctx.fillRect(px - 6, py - 6, pSize + 12, pSize + 12);
-    if (pImg) ctx.drawImage(pImg, px, py, pSize, pSize);
-
+    // Left Character Slot (Ruckus)
+    const pSize = 216;
+    const lx = boxX + 32;
+    const ly = boxY + 56;
+    const ruckusPortrait = this.portraits[isLeft ? (beat.portrait || 'snarl') : 'snarl'] || this.portraits.smirk;
+    ctx.save();
+    ctx.globalAlpha = isLeft ? 1 : 0.42;
+    ctx.fillStyle = isLeft ? '#ff2e55' : '#3a2c4a';
+    ctx.fillRect(lx - 6, ly - 6, pSize + 12, pSize + 12);
+    if (ruckusPortrait) ctx.drawImage(ruckusPortrait, lx, ly, pSize, pSize);
     ctx.textAlign = 'center';
     ctx.font = '900 18px Impact, "Arial Black", sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(scene.speaker, px + pSize / 2, py + pSize + 34);
+    ctx.fillStyle = isLeft ? '#ffe566' : '#8a94a8';
+    ctx.fillText('RUCKUS', lx + pSize / 2, ly + pSize + 30);
+    ctx.restore();
 
-    // Story dialogue paragraphs (word-wrapped cleanly)
-    const tx = px + pSize + 44;
-    const maxW = boxW - (tx - boxX) - 36;
-    let ty = boxY + 66;
-    ctx.textAlign = 'left';
-    ctx.font = '600 20px "Segoe UI", Arial, sans-serif';
-    ctx.fillStyle = '#f0f4fc';
-
-    for (const para of scene.lines) {
-      const words = para.split(' ');
-      let line = '';
-      for (const word of words) {
-        const test = line ? `${line} ${word}` : word;
-        if (ctx.measureText(test).width > maxW) {
-          ctx.fillText(line, tx, ty);
-          line = word;
-          ty += 29;
-        } else {
-          line = test;
-        }
+    // Right Character Slot (Villain, if any beat in scene has a villain)
+    const villainBeat = !isLeft ? beat : beats.find((b) => b.side === 'right' && b.enemyKey);
+    if (villainBeat && villainBeat.enemyKey) {
+      const rx = boxX + boxW - pSize - 32;
+      const ry = boxY + 56;
+      const enemySheet = this.loader.getSheet('enemies');
+      ctx.save();
+      ctx.globalAlpha = !isLeft ? 1 : 0.42;
+      ctx.fillStyle = !isLeft ? '#72e8ff' : '#2a2238';
+      ctx.fillRect(rx - 6, ry - 6, pSize + 12, pSize + 12);
+      ctx.fillStyle = '#120a1c';
+      ctx.fillRect(rx, ry, pSize, pSize);
+      if (enemySheet) {
+        enemySheet.drawFrame(ctx, `${villainBeat.enemyKey}_idle`, rx + pSize / 2, ry + pSize - 10, {
+          scale: 0.82,
+          flipX: true,
+        });
       }
-      if (line) {
-        ctx.fillText(line, tx, ty);
-        ty += 42;
-      }
+      ctx.textAlign = 'center';
+      ctx.font = '900 16px Impact, "Arial Black", sans-serif';
+      ctx.fillStyle = !isLeft ? '#72e8ff' : '#8a94a8';
+      ctx.fillText(villainBeat.speaker || 'IRON SYNDICATE', rx + pSize / 2, ry + pSize + 30);
+      ctx.restore();
     }
 
-    // Mission objective pill at bottom of panel
-    ctx.fillStyle = 'rgba(255, 46, 85, 0.20)';
-    ctx.fillRect(tx - 10, boxY + boxH - 64, maxW + 14, 42);
+    // Center Comic-Book Speech Bubble pointing to active speaker
+    const hasVillain = Boolean(villainBeat && villainBeat.enemyKey);
+    const bubX = lx + pSize + 32;
+    const bubW = hasVillain ? (boxW - (pSize + 32) * 2 - 64) : (boxW - pSize - 96);
+    const bubY = boxY + 64;
+    const bubH = 210;
+
+    // Hard comic drop shadow
+    ctx.fillStyle = '#09040e';
+    ctx.fillRect(bubX + 7, bubY + 7, bubW, bubH);
+
+    // Bubble fill (cream comic paper or fiery yellow-red shout!)
+    if (beat.shout) {
+      const sg = ctx.createLinearGradient(bubX, bubY, bubX, bubY + bubH);
+      sg.addColorStop(0, '#fff380');
+      sg.addColorStop(1, '#ff6b6b');
+      ctx.fillStyle = sg;
+    } else {
+      ctx.fillStyle = '#fffdf2';
+    }
+    ctx.fillRect(bubX, bubY, bubW, bubH);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#120818';
+    ctx.strokeRect(bubX, bubY, bubW, bubH);
+
+    // Pointed comic speech tail toward active speaker
+    ctx.beginPath();
+    if (isLeft) {
+      ctx.moveTo(bubX, bubY + 86);
+      ctx.lineTo(bubX - 24, bubY + 104);
+      ctx.lineTo(bubX, bubY + 118);
+    } else {
+      ctx.moveTo(bubX + bubW, bubY + 86);
+      ctx.lineTo(bubX + bubW + 24, bubY + 104);
+      ctx.lineTo(bubX + bubW, bubY + 118);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Speaker header pill inside bubble
+    ctx.fillStyle = '#120818';
+    ctx.fillRect(bubX + 18, bubY + 14, Math.min(bubW - 36, 280), 28);
+    ctx.textAlign = 'left';
+    ctx.font = '900 14px Impact, "Arial Black", sans-serif';
+    ctx.fillStyle = beat.shout ? '#ffe566' : (isLeft ? '#ff4d6d' : '#72e8ff');
+    ctx.fillText(beat.speaker, bubX + 28, bubY + 33);
+
+    // Word-wrapped comic dialogue text
+    ctx.font = beat.shout ? '900 22px "Comic Sans MS", Impact, sans-serif' : '700 20px "Comic Sans MS", "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#120818';
+    const words = beat.text.split(' ');
+    let line = '';
+    let ty = bubY + 76;
+    const maxLineW = bubW - 44;
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > maxLineW) {
+        ctx.fillText(line, bubX + 22, ty);
+        line = w;
+        ty += 31;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, bubX + 22, ty);
+
+    // Bottom Mission Objective Banner
+    ctx.fillStyle = 'rgba(255, 46, 85, 0.22)';
+    ctx.fillRect(boxX + 32, boxY + boxH - 64, boxW - 64, 42);
     ctx.strokeStyle = '#ff2e55';
     ctx.lineWidth = 2;
-    ctx.strokeRect(tx - 10, boxY + boxH - 64, maxW + 14, 42);
+    ctx.strokeRect(boxX + 32, boxY + boxH - 64, boxW - 64, 42);
+    ctx.textAlign = 'center';
     ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
     ctx.fillStyle = '#ffe566';
-    ctx.fillText(scene.objective, tx + 4, boxY + boxH - 38);
+    ctx.fillText(scene.objective, viewW / 2, boxY + boxH - 38);
 
-    // Continue prompt
+    // Next / Continue Prompt with Beat Counter
     if (Math.floor(performance.now() / 420) % 2 === 0) {
-      ctx.textAlign = 'center';
-      ctx.font = '900 28px Impact, "Arial Black", sans-serif';
+      const isLast = beatIndex >= beats.length - 1;
+      const label = isLast
+        ? `PRESS ENTER, SPACE, OR CLICK TO FIGHT! (${beatIndex + 1}/${beats.length}) ▶`
+        : `NEXT DIALOGUE (${beatIndex + 1}/${beats.length}) — CLICK OR PRESS ENTER ▶`;
+      ctx.font = '900 25px Impact, "Arial Black", sans-serif';
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#08030c';
-      ctx.strokeText('PRESS ENTER, SPACE, OR CLICK TO CONTINUE ▶', viewW / 2, 636);
+      ctx.strokeText(label, viewW / 2, 634);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('PRESS ENTER, SPACE, OR CLICK TO CONTINUE ▶', viewW / 2, 636);
+      ctx.fillText(label, viewW / 2, 634);
     }
     ctx.restore();
   }

@@ -38,6 +38,7 @@ class RuckusGame {
 
     this.mode = 'loading'; // loading | intro_video | title | story | perk_draft | playing | paused | stage_clear | victory | gameover
     this.activeStory = null;
+    this.storyBeatIndex = 0;
     this._afterStoryAction = null;
     this.titleScrollX = 0;
     this.draftCards = [];
@@ -443,26 +444,48 @@ class RuckusGame {
 
   showStory(sceneKey, onContinue) {
     const scene = STORY_SCENES[sceneKey] || null;
-    if (scene && scene.video) {
+    if (!scene) {
+      if (onContinue) onContinue();
+      return;
+    }
+
+    const openComicBeats = () => {
+      if (scene.beats && scene.beats.length > 0) {
+        this.activeStory = scene;
+        this.storyBeatIndex = 0;
+        this._afterStoryAction = onContinue;
+        this.mode = 'story';
+        this.audio.unlock();
+        if (!this.audio.bgmMuted && this.audio.bgmAudio.paused) {
+          this.audio.startBGM(LEVELS[this.levelIndex]?.bgmTheme || 'stage1');
+        }
+      } else if (onContinue) {
+        onContinue();
+      }
+    };
+
+    if (scene.video) {
       this.playCutsceneVideo(scene.video, {
         tag: `WISE² STORY CINEMA  •  ${scene.chapter}`,
         subtitleTitle: scene.chapter,
         subtitleText: scene.objective,
         allowMutedFallback: true,
-        onDone: () => {
-          if (onContinue) onContinue();
-        },
+        onDone: openComicBeats,
       });
       return;
     }
-    this.activeStory = scene;
-    this._afterStoryAction = onContinue;
-    this.mode = 'story';
+    openComicBeats();
   }
 
   _advanceStory() {
+    if (this.activeStory?.beats && this.storyBeatIndex + 1 < this.activeStory.beats.length) {
+      this.storyBeatIndex++;
+      this.audio.playPickup();
+      return;
+    }
     const fn = this._afterStoryAction;
     this.activeStory = null;
+    this.storyBeatIndex = 0;
     this._afterStoryAction = null;
     if (fn) fn();
   }
@@ -587,16 +610,20 @@ class RuckusGame {
     }
 
     if (wave.bossWave) {
-      this.bossIntro = {
-        timer: 2.3,
-        title: wave.bossTitle || 'BOSS BATTLE',
-        subtitle: wave.bossSubtitle || 'DEFEAT THE STAGE BOSS',
-        bossKey: wave.bossKey || 'big_lou',
-      };
-      this.vfx.triggerCameraImpulse(0, -1, 16);
-      this.vfx.spawnSpeechBubble(this.player, pickQuip('boss'), { shout: true, force: true, duration: 2.8 });
+      const bossStoryKey = this.levelIndex === 0 ? 'boss1_banter' : (this.levelIndex === 1 ? 'boss2_banter' : 'boss3_banter');
       this.audio.playBossWarning();
       this.audio.startBGM('boss');
+      this.showStory(bossStoryKey, () => {
+        this.mode = 'playing';
+        this.bossIntro = {
+          timer: 1.8,
+          title: wave.bossTitle || 'BOSS BATTLE',
+          subtitle: wave.bossSubtitle || 'DEFEAT THE STAGE BOSS',
+          bossKey: wave.bossKey || 'big_lou',
+        };
+        this.vfx.triggerCameraImpulse(0, -1, 16);
+        this.vfx.spawnSpeechBubble(this.player, pickQuip('boss'), { shout: true, force: true, duration: 2.8 });
+      });
     }
   }
 
@@ -983,7 +1010,7 @@ class RuckusGame {
         paused: this.mode === 'paused',
       });
     } else if (this.mode === 'story') {
-      this.ui.renderStoryScene(ctx, VIEW_W, VIEW_H, this.activeStory);
+      this.ui.renderStoryScene(ctx, VIEW_W, VIEW_H, this.activeStory, this.storyBeatIndex);
     } else if (this.mode === 'victory' || this.mode === 'gameover') {
       this.ui.renderOverlay(ctx, VIEW_W, VIEW_H, this.mode, this.player, this.leaderboard.getTopScores());
     }
