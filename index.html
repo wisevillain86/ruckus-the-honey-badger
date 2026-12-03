@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#09060e" />
   <title>RUCKUS THE HONEY BADGER — Arcade Edition</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -153,23 +156,6 @@
         </div>
       </div>
 
-      <!-- 3. Mobile / Tablet Virtual Arcade Touch Pad -->
-      <div id="touch-controls" class="touch-controls" aria-label="Arcade Touch Controls">
-        <div class="dpad">
-          <button type="button" class="d-btn d-up" data-action="up">▲</button>
-          <button type="button" class="d-btn d-left" data-action="left">◀</button>
-          <button type="button" class="d-btn d-right" data-action="right">▶</button>
-          <button type="button" class="d-btn d-down" data-action="down">▼</button>
-        </div>
-        <div class="action-pad">
-          <button type="button" class="a-btn a-punch" data-action="punch">PUNCH</button>
-          <button type="button" class="a-btn a-kick" data-action="kick">KICK</button>
-          <button type="button" class="a-btn a-dash" data-action="dash">DASH</button>
-          <button type="button" class="a-btn a-jump" data-action="jump">JUMP</button>
-          <button type="button" class="a-btn a-overdrive" data-action="overdrive">ZERO FEAR</button>
-        </div>
-      </div>
-
       <!-- 4. Roguelite 3-Card Street Mutation Draft Overlay -->
       <div id="perk-draft-overlay" class="perk-draft-overlay">
         <div class="perk-draft-shell">
@@ -177,7 +163,7 @@
           <h2 class="perk-draft-title">CHOOSE YOUR STREET UPGRADE</h2>
           <div id="perk-cards-grid" class="perk-cards-grid"></div>
           <div class="perk-draft-footer">
-            <span>PRESS <strong>[1] [2] [3]</strong> OR CLICK A CARD TO EQUIP</span>
+            <span>PRESS <strong>[1] [2] [3]</strong> OR TAP A CARD TO EQUIP</span>
             <button id="btn-perk-reroll" type="button" class="reroll-btn">🎲 REROLL DECK (1 LEFT)</button>
           </div>
         </div>
@@ -193,6 +179,24 @@
         </form>
       </div>
     </main>
+
+    <!-- Dedicated Mobile/Touch Arcade Controller Deck (sits cleanly BELOW screen in portrait, corner overlay in landscape; hidden during menus/cutscenes) -->
+    <section id="touch-controls" class="touch-controls" aria-label="Arcade Touch Controls">
+      <div class="dpad">
+        <button type="button" class="d-btn d-up" data-action="up">▲</button>
+        <button type="button" class="d-btn d-left" data-action="left">◀</button>
+        <button type="button" class="d-btn d-right" data-action="right">▶</button>
+        <button type="button" class="d-btn d-down" data-action="down">▼</button>
+      </div>
+      <div class="action-pad">
+        <button type="button" class="a-btn a-punch" data-action="punch">PUNCH</button>
+        <button type="button" class="a-btn a-kick" data-action="kick">KICK</button>
+        <button type="button" class="a-btn a-dash" data-action="dash">DASH</button>
+        <button type="button" class="a-btn a-jump" data-action="jump">JUMP</button>
+        <button type="button" class="a-btn a-guard" data-action="guard">GUARD</button>
+        <button type="button" class="a-btn a-overdrive" data-action="overdrive">ZERO FEAR</button>
+      </div>
+    </section>
 
     <footer class="controls-strip">
       <span><strong>MOVE:</strong> WASD / Arrows / D-Pad</span>

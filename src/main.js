@@ -104,13 +104,38 @@ class RuckusGame {
 
     const touchOverlay = document.getElementById('touch-controls');
     const btnTouch = document.getElementById('btn-touch');
-    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    if (touchOverlay && isTouchDevice) {
-      touchOverlay.classList.add('visible');
-    }
+    this._manualTouchOverride = null;
+
+    const updateDeviceLayout = () => {
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse) and (hover: none)').matches;
+      const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const isPhoneOrTablet = coarse || mobileUA || window.innerWidth <= 820;
+      const isPortrait = window.innerHeight > window.innerWidth;
+
+      document.body.classList.toggle('is-mobile', isPhoneOrTablet);
+      document.body.classList.toggle('is-desktop', !isPhoneOrTablet);
+      document.body.classList.toggle('is-portrait', isPortrait);
+      document.body.classList.toggle('is-landscape', !isPortrait);
+
+      if (touchOverlay) {
+        const shouldShow = this._manualTouchOverride !== null ? this._manualTouchOverride : isPhoneOrTablet;
+        touchOverlay.classList.toggle('enabled', shouldShow);
+      }
+      if (btnTouch) {
+        const active = touchOverlay?.classList.contains('enabled');
+        btnTouch.textContent = active ? 'PAD: ON' : 'PAD: OFF';
+      }
+    };
+
+    updateDeviceLayout();
+    window.addEventListener('resize', updateDeviceLayout);
+    window.addEventListener('orientationchange', updateDeviceLayout);
+
     if (btnTouch && touchOverlay) {
       btnTouch.addEventListener('click', () => {
-        touchOverlay.classList.toggle('visible');
+        const next = !touchOverlay.classList.contains('enabled');
+        this._manualTouchOverride = next;
+        updateDeviceLayout();
       });
     }
 
@@ -951,6 +976,8 @@ class RuckusGame {
   _loop(now) {
     const dt = Math.min(0.05, (now - this._lastTime) / 1000);
     this._lastTime = now;
+    // Only show mobile touch controls during active combat (never blocking Title, Cutscenes, or Perk Draft!)
+    document.body.classList.toggle('in-gameplay', this.mode === 'playing' || this.mode === 'stage_clear');
     this._update(dt);
     this._render();
     requestAnimationFrame((t) => this._loop(t));
